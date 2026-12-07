@@ -21,7 +21,8 @@ body,
   background: var(--bg-0, var(--theme-bg, #1e1e1e));
 }
 
-.app--distraction-free .panel__header {
+.app--distraction-free .panel__header,
+.app--distraction-free .status-bar {
   display: none;
 }
 
@@ -97,6 +98,10 @@ body,
 .terminal-container .xterm-screen {
   width: 100% !important;
   height: 100% !important;
+}
+
+.app--distraction-free .terminal-container .xterm-screen {
+  background: var(--terminal-edge-background, none);
 }
 
 /* xterm.css ships with `background-color: #000` on the viewport. When the

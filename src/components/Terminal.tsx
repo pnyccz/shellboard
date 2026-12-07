@@ -25,6 +25,7 @@ import { isActivatingClick } from "../utils/windowActivation";
 import { decodeOsc52 } from "../utils/osc52";
 import { effectiveFontSize } from "../utils/fontSize";
 import { activateTerminalLink } from "../utils/terminalLinks";
+import { paintTerminalEdges } from "../utils/terminalEdges";
 
 const IS_MAC =
   typeof navigator !== "undefined" &&
@@ -399,6 +400,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
     // dimensions and left dirty cells in the freshly-grown area. Sending
     // eagerly keeps xterm and PTY in lockstep frame-by-frame.
     disposables.push(
+      xterm.onRender(() => paintTerminalEdges(xterm)),
       xterm.onResize(({ cols, rows }) => {
         void invoke("resize_pty", { id: terminalId, cols, rows });
         // A resize reflows soft-wrap boundaries in the buffer, so the cached
@@ -425,6 +427,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
       fitRaf = requestAnimationFrame(() => {
         fitRaf = null;
         fitKeepingBottom();
+        paintTerminalEdges(xterm);
       });
     });
     resizeObserver.observe(container);
