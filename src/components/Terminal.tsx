@@ -26,6 +26,7 @@ import { decodeOsc52 } from "../utils/osc52";
 import { effectiveFontSize } from "../utils/fontSize";
 import { activateTerminalLink } from "../utils/terminalLinks";
 import { paintTerminalEdges } from "../utils/terminalEdges";
+import { sendsMacOptionAsAlt } from "../shortcuts/macOption";
 
 const IS_MAC =
   typeof navigator !== "undefined" &&
@@ -74,6 +75,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
       ),
       theme: findTheme(initialSettings.terminalTheme).theme,
       scrollback: initialSettings.scrollback,
+      macOptionIsMeta: IS_MAC && initialSettings.macosOptionAsAlt === "both",
       // OSC 8 hyperlinks (Claude Code, gh, ls --hyperlink…). Without this
       // xterm's default shows a confirm() and then window.open(), which
       // the Tauri webview ignores — the link never opened.
@@ -225,6 +227,16 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
     //   Linux/Win: Ctrl+Shift+C copy, Ctrl+Shift+V paste
     // Plain Ctrl+C always sends SIGINT (we don't intercept it).
     xterm.attachCustomKeyEventHandler((e) => {
+      if (IS_MAC && e.altKey) {
+        // xterm's switch applies to either Option key, so resolve the held
+        // side before xterm handles composition or encodes this event.
+        const asAlt = sendsMacOptionAsAlt(
+          useAppStore.getState().settings.macosOptionAsAlt,
+        );
+        if (xterm.options.macOptionIsMeta !== asAlt) {
+          xterm.options.macOptionIsMeta = asAlt;
+        }
+      }
       if (e.type !== "keydown") return true;
       const key = e.key.toLowerCase();
       const isCopy = IS_MAC

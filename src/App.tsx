@@ -22,6 +22,7 @@ import {
   shortcutCapture,
 } from "./shortcuts/binding";
 import { resolveBindings, SHORTCUT_ACTIONS } from "./shortcuts/registry";
+import { trackMacOptionKeys } from "./shortcuts/macOption";
 import {
   createActionHandlers,
   performQuit,
@@ -249,6 +250,7 @@ function App() {
   // Cross-window lifecycle: flush on another window's app-wide quit, adopt
   // settings saved in another window.
   useEffect(() => installLifecycleListeners(), []);
+  useEffect(trackMacOptionKeys, []);
 
   // Intercept window close (red button / Cmd+Q) so we control teardown: always
   // preventDefault, then route through requestQuit() which honors the

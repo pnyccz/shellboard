@@ -39,6 +39,7 @@ import { flushAllWrites } from "../utils/terminalRegistry";
 import { notifyCommandFinished } from "../utils/notify";
 import { DEFAULT_THEME_ID, findTheme } from "../utils/themes";
 import { isValidBinding, type Binding } from "../shortcuts/binding";
+import { isMacOptionAsAlt, type MacOptionAsAlt } from "../shortcuts/macOption";
 import { isKnownActionId } from "../shortcuts/registry";
 import { IS_SCRATCH, WINDOW_CONTEXT } from "../utils/windowContext";
 import { runningAppsInThisWindow, type RunningApp } from "../utils/runningApps";
@@ -150,6 +151,7 @@ export type Settings = {
   uiFontSize: number;
   terminalTheme: string;
   blurSettingsBackground: boolean;
+  macosOptionAsAlt: MacOptionAsAlt;
   autoCwdTracking: boolean;
   scrollback: number;
   /** Empty string = use $SHELL env (the system default). */
@@ -203,6 +205,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiFontSize: 12,
   terminalTheme: DEFAULT_THEME_ID,
   blurSettingsBackground: true,
+  macosOptionAsAlt: "both",
   autoCwdTracking: false,
   scrollback: 5000,
   shellPath: "",
@@ -548,6 +551,9 @@ function clampSettings(s: Partial<Settings>): Settings {
       typeof s.blurSettingsBackground === "boolean"
         ? s.blurSettingsBackground
         : DEFAULT_SETTINGS.blurSettingsBackground,
+    macosOptionAsAlt: isMacOptionAsAlt(s.macosOptionAsAlt)
+      ? s.macosOptionAsAlt
+      : DEFAULT_SETTINGS.macosOptionAsAlt,
     autoCwdTracking:
       typeof s.autoCwdTracking === "boolean"
         ? s.autoCwdTracking

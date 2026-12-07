@@ -31,6 +31,7 @@ import {
   SHORTCUT_ACTIONS,
   SHORTCUT_CATEGORIES,
 } from "../shortcuts/registry";
+import { isMacOptionAsAlt } from "../shortcuts/macOption";
 import "./SettingsDialog.css";
 
 type SettingsDialogProps = {
@@ -44,6 +45,7 @@ type SectionId =
   | "terminal"
   | "appearance"
   | "shell"
+  | "macos"
   | "shortcuts"
   | "about";
 
@@ -65,6 +67,15 @@ const RAIL: ReadonlyArray<{
     ),
   },
   { id: "shell", label: "Shell", icon: () => <Folder size={13} /> },
+  ...(IS_MAC
+    ? [
+        {
+          id: "macos" as const,
+          label: "macOS",
+          icon: () => <span className="settings__rail-glyph" aria-hidden>⌥</span>,
+        },
+      ]
+    : []),
   {
     id: "shortcuts",
     label: "Shortcuts",
@@ -325,6 +336,12 @@ function SectionPane({ id }: { id: SectionId }) {
           <ShortcutsList />
         </SectionHeader>
       );
+    case "macos":
+      return (
+        <SectionHeader title="macOS">
+          <MacOptionAsAltField />
+        </SectionHeader>
+      );
     case "about":
       return <AboutPane />;
   }
@@ -336,14 +353,14 @@ function SectionHeader({
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   children: ReactNode;
 }) {
   return (
     <>
       <div className="settings-section__head">
         <h2 className="settings-section__title">{title}</h2>
-        <p className="settings-section__subtitle">{subtitle}</p>
+        {subtitle && <p className="settings-section__subtitle">{subtitle}</p>}
       </div>
       <div className="settings-section__body">{children}</div>
     </>
@@ -1020,6 +1037,32 @@ function SettingsBackgroundBlurField({ section }: { section?: string } = {}) {
   );
 }
 
+function MacOptionAsAltField({ section }: { section?: string } = {}) {
+  const mode = useAppStore((s) => s.settings.macosOptionAsAlt);
+  return (
+    <FieldRow
+      label="Option as Alt"
+      hint="Choose which Option keys send Alt shortcuts to terminal apps. Other Option keys can still type special characters."
+      section={section}
+    >
+      <SelectInput
+        ariaLabel="Option as Alt"
+        value={mode}
+        options={[
+          { value: "off", label: "Off" },
+          { value: "left", label: "Left Option" },
+          { value: "right", label: "Right Option" },
+          { value: "both", label: "Both Option keys" },
+        ]}
+        width={160}
+        onChange={(value) => {
+          if (isMacOptionAsAlt(value)) set("macosOptionAsAlt", value);
+        }}
+      />
+    </FieldRow>
+  );
+}
+
 function ShellPathField({ section }: { section?: string } = {}) {
   const { settings } = useSettings();
   return (
@@ -1201,6 +1244,18 @@ type SearchEntry = {
 };
 
 const SEARCH_INDEX: ReadonlyArray<SearchEntry> = [
+  ...(IS_MAC
+    ? [
+        {
+          id: "option-as-alt",
+          section: "macos" as const,
+          sectionLabel: "macOS",
+          label: "Option as Alt",
+          keywords: "macos_option_as_alt meta dead keys unicode",
+          render: (s: string) => <MacOptionAsAltField section={s} />,
+        },
+      ]
+    : []),
   {
     id: "ui-font-size",
     section: "general",
