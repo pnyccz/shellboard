@@ -65,6 +65,10 @@ body,
   position: relative;
 }
 
+.app--distraction-free .terminal-host {
+  margin-top: 6px;
+}
+
 /* All slots overlap via absolute positioning. The inactive ones stay laid out
  * (same size as active) but invisible — switching is a compositor-only
  * transition, so no reflow, no resize events, no flicker. */
