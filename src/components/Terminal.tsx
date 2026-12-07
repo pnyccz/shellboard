@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { Terminal as XTerm } from "@xterm/xterm";
+import { Terminal as XTerm, type IMarker } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { SearchAddon } from "@xterm/addon-search";
@@ -26,6 +26,7 @@ import { decodeOsc52 } from "../utils/osc52";
 import { effectiveFontSize } from "../utils/fontSize";
 import { activateTerminalLink } from "../utils/terminalLinks";
 import { paintTerminalEdges } from "../utils/terminalEdges";
+import { promptEraseSequence } from "../utils/promptResize";
 import { sendsMacOptionAsAlt } from "../shortcuts/macOption";
 
 const IS_MAC =
@@ -297,6 +298,14 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
     const disposables: { dispose: () => void }[] = [];
     const unlisteners: UnlistenFn[] = [];
     let disposed = false;
+    let livePrompt: IMarker | undefined;
+    let outputVersion = 0;
+    let promptResizePending = false;
+
+    const clearLivePrompt = () => {
+      livePrompt?.dispose();
+      livePrompt = undefined;
+    };
 
     // OSC 7 tracks cwd: ESC ] 7 ; file://host/path ESC \
     // Requires shell cooperation (zsh's chpwd hook, bash's PROMPT_COMMAND, etc.)
@@ -322,11 +331,17 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
       xterm.parser.registerOscHandler(133, (data) => {
         const kind = data[0];
         if (kind === "A") {
+          clearLivePrompt();
           const marker = xterm.registerMarker(0);
           if (marker) addPromptMark(terminalId, marker);
+          if (data === "A;redraw=1" && xterm.buffer.active.cursorX === 0) {
+            livePrompt = xterm.registerMarker(0);
+          }
         } else if (kind === "C") {
+          clearLivePrompt();
           useAppStore.getState().handleCommandStart(terminalId);
         } else if (kind === "D") {
+          clearLivePrompt();
           const code = parseInt(data.slice(2), 10);
           useAppStore
             .getState()
@@ -355,6 +370,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
       const offData = await listen<PtyDataPayload>(
         `pty://${terminalId}/data`,
         (event) => {
+          outputVersion++;
           let data = event.payload.data;
           if (filterStartupClears) {
             data = data.replace(STARTUP_CLEAR_RE, "");
@@ -388,6 +404,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
 
     disposables.push(
       xterm.onData((data) => {
+        if (/[\r\n\x03\x04]/.test(data)) clearLivePrompt();
         // If the owning tab has broadcast mode on, fan out input to every
         // panel in the tab; otherwise just write to this terminal.
         const state = useAppStore.getState();
@@ -434,12 +451,37 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
     // Without this, a smooth drag fires the callback many times per frame
     // and fit() thrashes the xterm renderer.
     let fitRaf: number | null = null;
+    const finishLayoutFit = () => {
+      promptResizePending = false;
+      if (disposed) return;
+      fitKeepingBottom();
+      paintTerminalEdges(xterm);
+    };
+    const isWidthOnlyResize = () => {
+      const size = fit.proposeDimensions();
+      return size?.rows === xterm.rows && size.cols !== xterm.cols && Number.isFinite(size.cols);
+    };
     const resizeObserver = new ResizeObserver(() => {
-      if (fitRaf !== null) return;
+      if (fitRaf !== null || promptResizePending) return;
       fitRaf = requestAnimationFrame(() => {
         fitRaf = null;
-        fitKeepingBottom();
-        paintTerminalEdges(xterm);
+        if (!livePrompt || !isWidthOnlyResize()) {
+          finishLayoutFit();
+          return;
+        }
+
+        promptResizePending = true;
+        const queuedOutput = outputVersion;
+        // Wait for earlier PTY output before reading the prompt marker.
+        // New output queued past this barrier takes the ordinary resize path.
+        xterm.write("", () => {
+          if (disposed) return;
+          const erase = livePrompt && queuedOutput === outputVersion && isWidthOnlyResize()
+            ? promptEraseSequence(xterm, livePrompt)
+            : null;
+          if (erase) xterm.write(erase, finishLayoutFit);
+          else finishLayoutFit();
+        });
       });
     });
     resizeObserver.observe(container);
@@ -458,6 +500,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
       for (const d of disposables) d.dispose();
       for (const off of unlisteners) off();
       unregisterTerminal(terminalId);
+      clearLivePrompt();
       clearPromptMarks(terminalId);
       xterm.dispose();
       xtermRef.current = null;

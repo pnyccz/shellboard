@@ -210,7 +210,7 @@ _shellboard_osc133_precmd() {
     printf '\e]133;D;%s\e\\' "$code"
   fi
   _shellboard_cmd_ran=""
-  printf '\e]133;A\e\\'
+  printf '\e]133;A;redraw=1\e\\'
 }
 _shellboard_osc133_preexec() {
   _shellboard_cmd_ran=1
