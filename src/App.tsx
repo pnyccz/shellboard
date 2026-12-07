@@ -289,7 +289,7 @@ function App() {
   // We compute the lifted / darkened variants in JS and push them as plain
   // hex values — mixing inside var() is unreliable across webview versions.
   useEffect(() => {
-    const t = findTheme(themeId).theme;
+    const { theme: t, tabColors } = findTheme(themeId);
     const bg = t.background ?? "#1e1e1e";
     const fg = t.foreground ?? "#d4d4d4";
     const root = document.documentElement.style;
@@ -297,6 +297,11 @@ function App() {
     root.setProperty("--theme-fg", fg);
     root.setProperty("--theme-chrome", mixHex(bg, "#ffffff", 0.12));
     root.setProperty("--theme-border", mixHex(bg, "#000000", 0.3));
+    root.setProperty("--theme-tab-bar-bg", tabColors?.barBackground ?? "");
+    root.setProperty("--theme-tab-active-bg", tabColors?.activeBackground ?? "");
+    root.setProperty("--theme-tab-active-fg", tabColors?.activeForeground ?? "");
+    root.setProperty("--theme-tab-inactive-bg", tabColors?.inactiveBackground ?? "");
+    root.setProperty("--theme-tab-inactive-fg", tabColors?.inactiveForeground ?? "");
   }, [themeId]);
 
   useEffect(() => {

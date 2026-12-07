@@ -4,6 +4,13 @@ export type ThemePreset = {
   id: string;
   name: string;
   theme: ITheme;
+  tabColors?: {
+    barBackground: string;
+    activeBackground: string;
+    activeForeground: string;
+    inactiveBackground: string;
+    inactiveForeground: string;
+  };
 };
 
 export const THEMES: ThemePreset[] = [
@@ -221,6 +228,41 @@ export const THEMES: ThemePreset[] = [
       brightMagenta: "#d2a8ff",
       brightCyan: "#56d4dd",
       brightWhite: "#f0f6fc",
+    },
+  },
+  {
+    id: "kitty",
+    name: "Kitty",
+    theme: {
+      background: "#282a2e",
+      foreground: "#bfbfbf",
+      cursor: "#cccccc",
+      cursorAccent: "#111111",
+      selectionBackground: "#5c4c79",
+      selectionForeground: "#000000",
+      black: "#292b2d",
+      red: "#ce527a",
+      green: "#2d9474",
+      yellow: "#bfa325",
+      blue: "#4e97d6",
+      magenta: "#bb6dc3",
+      cyan: "#299ba2",
+      white: "#e4e4e4",
+      brightBlack: "#68717b",
+      brightRed: "#ce527a",
+      brightGreen: "#84d82f",
+      brightYellow: "#edad0d",
+      brightBlue: "#4c91cc",
+      brightMagenta: "#bb6dc3",
+      brightCyan: "#299ba2",
+      brightWhite: "#f2f2f2",
+    },
+    tabColors: {
+      barBackground: "#282a2e",
+      activeBackground: "#423a50",
+      activeForeground: "#ded8e8",
+      inactiveBackground: "#282a2e",
+      inactiveForeground: "#94969c",
     },
   },
   {

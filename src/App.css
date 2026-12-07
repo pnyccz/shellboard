@@ -29,7 +29,7 @@ body,
 .app__title-bar {
   display: flex;
   flex-shrink: 0;
-  background: var(--bg-1);
+  background: var(--theme-tab-bar-bg, var(--bg-1));
 }
 
 .app__title-bar--overlay {
