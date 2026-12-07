@@ -149,6 +149,7 @@ export type Settings = {
   terminalFontSize: number;
   uiFontSize: number;
   terminalTheme: string;
+  blurSettingsBackground: boolean;
   autoCwdTracking: boolean;
   scrollback: number;
   /** Empty string = use $SHELL env (the system default). */
@@ -201,6 +202,7 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalFontSize: 13,
   uiFontSize: 12,
   terminalTheme: DEFAULT_THEME_ID,
+  blurSettingsBackground: true,
   autoCwdTracking: false,
   scrollback: 5000,
   shellPath: "",
@@ -542,6 +544,10 @@ function clampSettings(s: Partial<Settings>): Settings {
       DEFAULT_SETTINGS.uiFontSize,
     ),
     terminalTheme: themeId,
+    blurSettingsBackground:
+      typeof s.blurSettingsBackground === "boolean"
+        ? s.blurSettingsBackground
+        : DEFAULT_SETTINGS.blurSettingsBackground,
     autoCwdTracking:
       typeof s.autoCwdTracking === "boolean"
         ? s.autoCwdTracking

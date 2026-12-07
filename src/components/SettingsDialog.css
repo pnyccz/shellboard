@@ -6,14 +6,17 @@
   position: fixed;
   inset: 0;
   background: rgba(8, 9, 12, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 900;
   font-family: var(--font-ui);
   color: var(--fg);
+}
+
+.settings-backdrop--blurred {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .settings-dialog {

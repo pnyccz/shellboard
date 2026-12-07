@@ -98,6 +98,7 @@ const FONT_PRESETS = [
 ];
 const CUSTOM_FONT = "__custom__";
 const FONT_OPTIONS = [...FONT_PRESETS, { value: CUSTOM_FONT, label: "Custom…" }];
+const SETTINGS_BLUR_LABEL = "Blur Settings background";
 
 const SHELLBOARD_PALETTE = [
   "#181a1f",
@@ -119,6 +120,7 @@ export function SettingsDialog({
   const [section, setSection] = useState<SectionId>("general");
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const blurBackground = useAppStore((s) => s.settings.blurSettingsBackground);
 
   useEffect(() => {
     if (!open) return;
@@ -150,7 +152,10 @@ export function SettingsDialog({
   if (!open) return null;
 
   return (
-    <div className="settings-backdrop" onMouseDown={onClose}>
+    <div
+      className={"settings-backdrop" + (blurBackground ? " settings-backdrop--blurred" : "")}
+      onMouseDown={onClose}
+    >
       <div
         className="settings-dialog"
         role="dialog"
@@ -298,6 +303,7 @@ function SectionPane({ id }: { id: SectionId }) {
           subtitle="Terminal palette. The chrome auto-aligns to the background."
         >
           <ThemeField />
+          <SettingsBackgroundBlurField />
         </SectionHeader>
       );
     case "shell":
@@ -558,10 +564,12 @@ function Toggle2({
   on,
   onChange,
   id,
+  ariaLabel,
 }: {
   on: boolean;
   onChange: (next: boolean) => void;
   id?: string;
+  ariaLabel?: string;
 }) {
   return (
     <button
@@ -569,6 +577,7 @@ function Toggle2({
       type="button"
       role="switch"
       aria-checked={on}
+      aria-label={ariaLabel}
       className={"sb-toggle" + (on ? " is-on" : "")}
       onClick={() => onChange(!on)}
     >
@@ -998,6 +1007,19 @@ function ThemeField({ section }: { section?: string } = {}) {
   );
 }
 
+function SettingsBackgroundBlurField({ section }: { section?: string } = {}) {
+  const blurBackground = useAppStore((s) => s.settings.blurSettingsBackground);
+  return (
+    <FieldRow label={SETTINGS_BLUR_LABEL} section={section}>
+      <Toggle2
+        ariaLabel={SETTINGS_BLUR_LABEL}
+        on={blurBackground}
+        onChange={(v) => set("blurSettingsBackground", v)}
+      />
+    </FieldRow>
+  );
+}
+
 function ShellPathField({ section }: { section?: string } = {}) {
   const { settings } = useSettings();
   return (
@@ -1311,6 +1333,14 @@ const SEARCH_INDEX: ReadonlyArray<SearchEntry> = [
     label: "Theme",
     keywords: "theme appearance palette colors shellboard dracula nord",
     render: (s) => <ThemeField section={s} />,
+  },
+  {
+    id: "settings-background-blur",
+    section: "appearance",
+    sectionLabel: "Appearance",
+    label: SETTINGS_BLUR_LABEL,
+    keywords: "blur backdrop modal overlay transparency",
+    render: (s) => <SettingsBackgroundBlurField section={s} />,
   },
   {
     id: "shell-path",
