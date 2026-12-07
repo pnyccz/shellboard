@@ -21,10 +21,25 @@ body,
   background: var(--bg-0, var(--theme-bg, #1e1e1e));
 }
 
-.app--distraction-free .topbar,
-.app--distraction-free .tab-bar,
 .app--distraction-free .panel__header {
   display: none;
+}
+
+.app__title-bar {
+  display: flex;
+  flex-shrink: 0;
+  background: var(--bg-1);
+}
+
+.app__title-bar--overlay {
+  /* Keep the native window controls clear, including when the tabs scroll. */
+  padding-inline-start: 80px;
+  min-height: 40px;
+}
+
+.app__title-bar .tab-bar {
+  flex: 1;
+  min-width: 0;
 }
 
 .app__body {

@@ -24,9 +24,10 @@ import "./TabBar.css";
 
 type TabBarProps = {
   onOpenGlobalSearch?: () => void;
+  draggableTitleBar?: boolean;
 };
 
-export function TabBar({ onOpenGlobalSearch }: TabBarProps = {}) {
+export function TabBar({ onOpenGlobalSearch, draggableTitleBar }: TabBarProps = {}) {
   const bindingLabel = useBindingLabel();
   const tabs = useAppStore((s) => s.tabs);
   const terminals = useAppStore((s) => s.terminals);
@@ -193,7 +194,10 @@ export function TabBar({ onOpenGlobalSearch }: TabBarProps = {}) {
         >
           <Plus size={12} />
         </button>
-        <span className="tab-bar__spacer" />
+        <span
+          className="tab-bar__spacer"
+          data-tauri-drag-region={draggableTitleBar ? "" : undefined}
+        />
         {onOpenGlobalSearch && (
           <button
             type="button"

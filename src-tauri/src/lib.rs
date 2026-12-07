@@ -528,6 +528,8 @@ pub fn run() {
             running_apps_snapshot,
             set_menu_shortcuts,
             set_menu_bar_f10,
+            #[cfg(target_os = "macos")]
+            windows::set_compact_title_bar,
             open_scratch_window,
             discard_scratch_window,
             window_labels,

@@ -3586,6 +3586,7 @@ version = "2.7.1"
 dependencies = [
  "font-kit",
  "gtk",
+ "objc2-app-kit",
  "portable-pty",
  "serde",
  "serde_json",

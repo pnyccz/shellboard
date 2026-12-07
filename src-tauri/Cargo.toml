@@ -29,6 +29,9 @@ uuid = { version = "1", features = ["v4"] }
 # Process-table snapshots for the cross-platform "running apps" detector.
 sysinfo = { version = "0.39", default-features = false, features = ["system"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSWindow", "NSResponder"] }
+
 [target.'cfg(windows)'.dependencies]
 which = "8"
 

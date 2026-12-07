@@ -14,6 +14,37 @@ const MAX_ID_LEN: usize = 64;
 // hand focus back to it. Plain text next to the store files.
 const LAST_FOCUSED_FILE: &str = "last-focused-window";
 
+#[cfg(target_os = "macos")]
+#[tauri::command]
+pub async fn set_compact_title_bar<R: Runtime>(
+    window: tauri::WebviewWindow<R>,
+    enabled: bool,
+) -> Result<(), String> {
+    use objc2_app_kit::{NSWindow, NSWindowTitleVisibility};
+
+    let (done, completion) = tokio::sync::oneshot::channel();
+    window
+        .with_webview(move |webview| {
+            // Tauri supplies the live NSWindow and runs this closure on the main thread.
+            let window = unsafe { webview.ns_window().cast::<NSWindow>().as_ref() };
+            let result = window.ok_or("Window is unavailable.").map(|window| {
+                // Tauri already creates both window types with full-size content.
+                window.setTitlebarAppearsTransparent(enabled);
+                window.setTitleVisibility(if enabled {
+                    NSWindowTitleVisibility::Hidden
+                } else {
+                    NSWindowTitleVisibility::Visible
+                });
+            });
+            let _ = done.send(result);
+        })
+        .map_err(|error| error.to_string())?;
+    completion
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(str::to_owned)
+}
+
 // Ids end up in file names and window labels, so restrict them to a safe
 // charset (uuid-shaped: ASCII alphanumerics and '-') — no path separators or dots.
 pub fn is_valid_scratch_id(id: &str) -> bool {

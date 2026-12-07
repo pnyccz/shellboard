@@ -19,7 +19,7 @@ type CommandPaletteProps = {
   open: boolean;
   onClose: () => void;
   distractionFree: boolean;
-  onToggleDistractionFree: () => void;
+  onToggleDistractionFree: () => Promise<void>;
   onOpenSettings: () => void;
   onAddProject: () => void;
   onOpenAbout: () => void;
@@ -463,8 +463,8 @@ export function CommandPalette({
               <Command.Item
                 value="toggle distraction-free mode"
                 keywords={["distraction free"]}
-                onSelect={run(() => {
-                  onToggleDistractionFree();
+                onSelect={run(async () => {
+                  await onToggleDistractionFree();
                   if (activeLeafId) {
                     requestAnimationFrame(() => getTerminal(activeLeafId)?.focus());
                   }

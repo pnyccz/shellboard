@@ -30,7 +30,7 @@ import {
   type ActionContext,
 } from "./shortcuts/actions";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   enableSessionAutosave,
   isScratchClosing,
@@ -188,6 +188,7 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [distractionFree, setDistractionFree] = useState(false);
+  const changingTitleBar = useRef(false);
   const [addProjectOpen, setAddProjectOpen] = useState(false);
   // When the add-project flow is launched from a group's context menu we
   // pre-select that group in the form. null means "No group" / fall-back.
@@ -574,13 +575,44 @@ function App() {
   const pendingCloseCount = pendingCloseTab?.mosaic
     ? collectLeaves(pendingCloseTab.mosaic).length
     : 0;
+  const nativeTitleBar = IS_MAC && isTauri();
+  const tabBar = (
+    <TabBar
+      onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
+      draggableTitleBar={distractionFree && nativeTitleBar}
+    />
+  );
+
+  async function toggleDistractionFree() {
+    if (changingTitleBar.current) return;
+    const enabled = !distractionFree;
+    changingTitleBar.current = true;
+    try {
+      if (nativeTitleBar) await invoke("set_compact_title_bar", { enabled });
+      setDistractionFree(enabled);
+    } catch (error) {
+      console.error("Could not change the window title bar:", error);
+      useAppStore.getState().showError("Could not switch distraction-free mode.");
+    } finally {
+      changingTitleBar.current = false;
+    }
+  }
 
   return (
     <div className={distractionFree ? "app app--distraction-free" : "app"}>
-      <TopBar
-        onOpenPalette={() => setPaletteOpen(true)}
-        onOpenRunningApps={() => setRunningAppsOpen(true)}
-      />
+      {distractionFree ? (
+        <div
+          className={nativeTitleBar ? "app__title-bar app__title-bar--overlay" : "app__title-bar"}
+          data-tauri-drag-region={nativeTitleBar ? "" : undefined}
+        >
+          {tabBar}
+        </div>
+      ) : (
+        <TopBar
+          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenRunningApps={() => setRunningAppsOpen(true)}
+        />
+      )}
       <div className="app__body">
         {!IS_SCRATCH && sidebarVisible && (
           <Sidebar
@@ -592,7 +624,7 @@ function App() {
           />
         )}
         <main className="app__main">
-          <TabBar onOpenGlobalSearch={() => setGlobalSearchOpen(true)} />
+          {!distractionFree && tabBar}
           <TerminalHost />
           {!IS_SCRATCH && !activeProjectId && (
             <div className="app__empty">
@@ -616,7 +648,7 @@ function App() {
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         distractionFree={distractionFree}
-        onToggleDistractionFree={() => setDistractionFree((enabled) => !enabled)}
+        onToggleDistractionFree={toggleDistractionFree}
         onOpenSettings={() => {
           setPaletteOpen(false);
           setSettingsOpen(true);
