@@ -5,6 +5,7 @@ import { useAppStore } from "../store/appStore";
 import { THEMES } from "../utils/themes";
 import { cwdLabel } from "../utils/path";
 import { collectLeaves } from "../utils/mosaic";
+import { getTerminal } from "../utils/terminalRegistry";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { Search } from "./icons";
 import { IS_SCRATCH } from "../utils/windowContext";
@@ -17,6 +18,8 @@ const RECENT_MAX = 5;
 type CommandPaletteProps = {
   open: boolean;
   onClose: () => void;
+  distractionFree: boolean;
+  onToggleDistractionFree: () => void;
   onOpenSettings: () => void;
   onAddProject: () => void;
   onOpenAbout: () => void;
@@ -27,6 +30,8 @@ type CommandPaletteProps = {
 export function CommandPalette({
   open,
   onClose,
+  distractionFree,
+  onToggleDistractionFree,
   onOpenSettings,
   onAddProject,
   onOpenAbout,
@@ -454,6 +459,19 @@ export function CommandPalette({
               >
                 {sidebarVisible ? "Hide" : "Show"} sidebar
                 <span className="palette__hint">{bindingLabel("sidebar.toggle")}</span>
+              </Command.Item>
+              <Command.Item
+                value="toggle distraction-free mode"
+                keywords={["distraction free"]}
+                onSelect={run(() => {
+                  onToggleDistractionFree();
+                  if (activeLeafId) {
+                    requestAnimationFrame(() => getTerminal(activeLeafId)?.focus());
+                  }
+                })}
+                className="palette__item"
+              >
+                {distractionFree ? "Exit" : "Enter"} distraction-free mode
               </Command.Item>
               <Command.Item
                 value="global search buffers"

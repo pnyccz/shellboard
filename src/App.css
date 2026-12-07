@@ -21,6 +21,12 @@ body,
   background: var(--bg-0, var(--theme-bg, #1e1e1e));
 }
 
+.app--distraction-free .topbar,
+.app--distraction-free .tab-bar,
+.app--distraction-free .panel__header {
+  display: none;
+}
+
 .app__body {
   flex: 1;
   min-height: 0;

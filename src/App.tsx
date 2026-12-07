@@ -187,6 +187,7 @@ function App() {
   const initRan = useRef(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [distractionFree, setDistractionFree] = useState(false);
   const [addProjectOpen, setAddProjectOpen] = useState(false);
   // When the add-project flow is launched from a group's context menu we
   // pre-select that group in the form. null means "No group" / fall-back.
@@ -575,7 +576,7 @@ function App() {
     : 0;
 
   return (
-    <div className="app">
+    <div className={distractionFree ? "app app--distraction-free" : "app"}>
       <TopBar
         onOpenPalette={() => setPaletteOpen(true)}
         onOpenRunningApps={() => setRunningAppsOpen(true)}
@@ -614,6 +615,8 @@ function App() {
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
+        distractionFree={distractionFree}
+        onToggleDistractionFree={() => setDistractionFree((enabled) => !enabled)}
         onOpenSettings={() => {
           setPaletteOpen(false);
           setSettingsOpen(true);
