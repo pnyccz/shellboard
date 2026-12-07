@@ -152,6 +152,7 @@ export type Settings = {
   terminalTheme: string;
   blurSettingsBackground: boolean;
   distractionFreeMode: boolean;
+  macosOverlaySidebar: boolean;
   macosOptionAsAlt: MacOptionAsAlt;
   autoCwdTracking: boolean;
   scrollback: number;
@@ -207,6 +208,7 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalTheme: DEFAULT_THEME_ID,
   blurSettingsBackground: true,
   distractionFreeMode: false,
+  macosOverlaySidebar: true,
   macosOptionAsAlt: "both",
   autoCwdTracking: false,
   scrollback: 5000,
@@ -556,6 +558,9 @@ function clampSettings(s: Partial<Settings>): Settings {
     distractionFreeMode: typeof s.distractionFreeMode === "boolean"
       ? s.distractionFreeMode
       : DEFAULT_SETTINGS.distractionFreeMode,
+    macosOverlaySidebar: typeof s.macosOverlaySidebar === "boolean"
+      ? s.macosOverlaySidebar
+      : DEFAULT_SETTINGS.macosOverlaySidebar,
     macosOptionAsAlt: isMacOptionAsAlt(s.macosOptionAsAlt)
       ? s.macosOptionAsAlt
       : DEFAULT_SETTINGS.macosOptionAsAlt,

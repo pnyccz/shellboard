@@ -341,6 +341,7 @@ function SectionPane({ id }: { id: SectionId }) {
         <SectionHeader title="macOS">
           <MacOptionAsAltField />
           <DistractionFreeModeField />
+          <OverlaySidebarField />
         </SectionHeader>
       );
     case "about":
@@ -1055,6 +1056,23 @@ function DistractionFreeModeField({ section }: { section?: string } = {}) {
   );
 }
 
+function OverlaySidebarField({ section }: { section?: string } = {}) {
+  const enabled = useAppStore((s) => s.settings.macosOverlaySidebar);
+  return (
+    <FieldRow
+      label="Overlay sidebar"
+      hint="In distraction-free mode, show the sidebar over the terminal without resizing it. Turn this off to dock the sidebar beside the terminal."
+      section={section}
+    >
+      <Toggle2
+        ariaLabel="Overlay sidebar"
+        on={enabled}
+        onChange={(value) => set("macosOverlaySidebar", value)}
+      />
+    </FieldRow>
+  );
+}
+
 function MacOptionAsAltField({ section }: { section?: string } = {}) {
   const mode = useAppStore((s) => s.settings.macosOptionAsAlt);
   return (
@@ -1279,6 +1297,14 @@ const SEARCH_INDEX: ReadonlyArray<SearchEntry> = [
           label: "Distraction-free mode",
           keywords: "distraction free compact title bar",
           render: (s: string) => <DistractionFreeModeField section={s} />,
+        },
+        {
+          id: "overlay-sidebar",
+          section: "macos" as const,
+          sectionLabel: "macOS",
+          label: "Overlay sidebar",
+          keywords: "distraction free dock column terminal resize cmd+b command+b",
+          render: (s: string) => <OverlaySidebarField section={s} />,
         },
       ]
     : []),

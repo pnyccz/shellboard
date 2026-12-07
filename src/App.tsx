@@ -189,11 +189,13 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const requestedMode = useAppStore((s) => s.settings.distractionFreeMode);
+  const macosOverlaySidebar = useAppStore((s) => s.settings.macosOverlaySidebar);
   const nativeTitleBar = IS_MAC && isTauri();
   const [appliedMode, setAppliedMode] = useState(false);
   const nativeMode = useRef(false);
   const titleBarUpdate = useRef(Promise.resolve());
   const distractionFree = nativeTitleBar ? appliedMode : requestedMode;
+  const overlaySidebar = distractionFree && (!IS_MAC || macosOverlaySidebar);
   const [addProjectOpen, setAddProjectOpen] = useState(false);
   // When the add-project flow is launched from a group's context menu we
   // pre-select that group in the form. null means "No group" / fall-back.
@@ -652,7 +654,7 @@ function App() {
           onOpenRunningApps={() => setRunningAppsOpen(true)}
         />
       )}
-      <div className="app__body">
+      <div className={overlaySidebar ? "app__body app__body--overlay-sidebar" : "app__body"}>
         {!IS_SCRATCH && sidebarVisible && (
           <Sidebar
             onOpenSettings={() => setSettingsOpen(true)}
