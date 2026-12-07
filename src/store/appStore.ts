@@ -2261,17 +2261,32 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // setActiveProject is called below for the initial active project).
     // Big startup wins when the user has many projects but only opens
     // one or two per session.
+    const savedProjects = Object.entries(session.tabsByProject).filter(([pid]) =>
+      projectIds.has(pid),
+    );
+    const reservedIds = new Set(
+      savedProjects.flatMap(([, tabs]) => tabs.map((tab) => tab.id)),
+    );
+    const seenIds = new Set<string>();
     const pending: Record<string, PersistedTab[]> = {};
-    const allTabIds = new Set<string>();
-    for (const [pid, ptabs] of Object.entries(session.tabsByProject)) {
-      if (!projectIds.has(pid)) continue;
-      pending[pid] = ptabs;
-      for (const t of ptabs) allTabIds.add(t.id);
-    }
-
     const lastActive: Record<string, string> = {};
-    for (const [pid, tid] of Object.entries(session.lastActiveTabByProject)) {
-      if (allTabIds.has(tid)) lastActive[pid] = tid;
+    for (const [pid, tabs] of savedProjects) {
+      const rememberedId = session.lastActiveTabByProject[pid];
+      pending[pid] = tabs.map((tab) => {
+        let id = tab.id;
+        // Both the tab bar and terminal host use the ID as a React key.
+        if (seenIds.has(id)) {
+          do {
+            id = uuid();
+          } while (reservedIds.has(id));
+          reservedIds.add(id);
+        }
+        seenIds.add(id);
+        if (tab.id === rememberedId && lastActive[pid] === undefined) {
+          lastActive[pid] = id;
+        }
+        return id === tab.id ? tab : { ...tab, id };
+      });
     }
 
     set((state) => ({
