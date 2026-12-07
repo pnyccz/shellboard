@@ -18,6 +18,20 @@ use tauri::{
     AppHandle, Emitter, EventTarget, Manager, Runtime,
 };
 
+#[tauri::command]
+async fn installed_font_families() -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(|| {
+        let mut families = font_kit::source::SystemSource::new()
+            .all_families()
+            .map_err(|error| error.to_string())?;
+        families.sort_by_cached_key(|family| family.to_lowercase());
+        families.dedup();
+        Ok(families)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 // Per-item shortcut display the frontend pushes (see set_menu_shortcuts). `accel`
 // is a Tauri/muda accelerator string (used on macOS for a real, right-aligned
 // accelerator); `text` is the human-readable combo (appended to the label on
@@ -508,6 +522,7 @@ pub fn run() {
             resize_pty,
             kill_pty,
             home_dir,
+            installed_font_families,
             git_branch,
             git_status,
             running_apps_snapshot,

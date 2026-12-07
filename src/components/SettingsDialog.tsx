@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { getName, getVersion, getTauriVersion } from "@tauri-apps/api/app";
+import { invoke } from "@tauri-apps/api/core";
 import {
   DEFAULT_SETTINGS,
   SETTINGS_LIMITS,
@@ -95,6 +96,8 @@ const FONT_PRESETS = [
   { label: "Cascadia Code", value: '"Cascadia Code", monospace' },
   { label: "Source Code Pro", value: '"Source Code Pro", monospace' },
 ];
+const CUSTOM_FONT = "__custom__";
+const FONT_OPTIONS = [...FONT_PRESETS, { value: CUSTOM_FONT, label: "Custom…" }];
 
 const SHELLBOARD_PALETTE = [
   "#181a1f",
@@ -398,6 +401,7 @@ type SelectInputProps = {
   width?: number;
   mono?: boolean;
   id?: string;
+  ariaLabel?: string;
 };
 
 function SelectInput({
@@ -407,6 +411,7 @@ function SelectInput({
   width,
   mono,
   id,
+  ariaLabel,
 }: SelectInputProps) {
   return (
     <div
@@ -415,6 +420,7 @@ function SelectInput({
     >
       <select
         id={id}
+        aria-label={ariaLabel}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={mono ? "sb-select__native sb-select__native--mono" : "sb-select__native"}
@@ -632,14 +638,12 @@ function CheckForUpdatesField({ section }: { section?: string } = {}) {
 
 function TerminalFontField({ section }: { section?: string } = {}) {
   const { settings } = useSettings();
-  const isCustom = !FONT_PRESETS.some(
+  const [choosingCustom, setChoosingCustom] = useState(false);
+  const usesPreset = FONT_PRESETS.some(
     (p) => p.value === settings.terminalFontFamily,
   );
-  const selectValue = isCustom ? "__custom__" : settings.terminalFontFamily;
-  const options = [
-    ...FONT_PRESETS.map((p) => ({ value: p.value, label: p.label })),
-    { value: "__custom__", label: "Custom…" },
-  ];
+  const showPicker = choosingCustom || !usesPreset;
+
   return (
     <>
       <FieldRow
@@ -648,28 +652,86 @@ function TerminalFontField({ section }: { section?: string } = {}) {
         section={section}
       >
         <SelectInput
-          value={selectValue}
-          options={options}
+          ariaLabel="Terminal font"
+          value={showPicker ? CUSTOM_FONT : settings.terminalFontFamily}
+          options={FONT_OPTIONS}
           width={240}
           mono
           onChange={(v) => {
-            if (v === "__custom__") return;
+            setChoosingCustom(v === CUSTOM_FONT);
+            if (v === CUSTOM_FONT) return;
             set("terminalFontFamily", v);
           }}
         />
       </FieldRow>
-      {isCustom && (
-        <FieldRow label="Custom font-family" section={section}>
-          <TextInput
+      {showPicker && (
+        <>
+          <InstalledFontPicker
             value={settings.terminalFontFamily}
-            placeholder='e.g. "Fira Code", monospace'
-            mono
-            onChange={(v) => set("terminalFontFamily", v)}
-            style={{ width: 240 }}
+            section={section}
           />
-        </FieldRow>
+          <FieldRow label="Custom font-family" section={section}>
+            <TextInput
+              value={settings.terminalFontFamily}
+              placeholder='e.g. "Fira Code", monospace'
+              mono
+              onChange={(v) => set("terminalFontFamily", v)}
+              style={{ width: 240 }}
+            />
+          </FieldRow>
+        </>
       )}
     </>
+  );
+}
+
+function InstalledFontPicker({
+  value,
+  section,
+}: {
+  value: string;
+  section?: string;
+}) {
+  const [fonts, setFonts] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void invoke<string[]>("installed_font_families").then(
+      (families) => {
+        if (active) setFonts(families);
+      },
+      () => {
+        if (active) setFonts([]);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fontOptions = fonts?.map((family) => ({
+    label: family,
+    value: FONT_PRESETS.find((preset) => preset.label === family)?.value
+      ?? `"${family.replace(/[\\"]/g, "\\$&")}", monospace`,
+  })) ?? [];
+  const placeholder = fonts === null
+    ? "Loading installed fonts…"
+    : fontOptions.length === 0
+      ? "No installed fonts available"
+      : "Choose a font…";
+
+  return (
+    <FieldRow label="Installed font" section={section}>
+      <SelectInput
+        ariaLabel="Installed font"
+        value={fontOptions.some((font) => font.value === value) ? value : ""}
+        options={[{ value: "", label: placeholder }, ...fontOptions]}
+        width={240}
+        onChange={(font) => {
+          if (font) set("terminalFontFamily", font);
+        }}
+      />
+    </FieldRow>
   );
 }
 
