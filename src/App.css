@@ -50,6 +50,16 @@ body,
   flex-direction: row;
 }
 
+.app--distraction-free .app__body {
+  position: relative;
+}
+
+.app--distraction-free .app__body > .sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 30;
+}
+
 .app__main {
   flex: 1;
   min-width: 0;
