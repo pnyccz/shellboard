@@ -504,6 +504,8 @@ pub fn run() {
             // from the first keypress unless the user opted in.
             #[cfg(target_os = "linux")]
             apply_menu_bar_f10(false);
+            #[cfg(target_os = "macos")]
+            windows::install_control_slash_monitor(app.handle().clone());
             migrate_legacy_config(app.handle());
             restore_scratch_windows(app.handle());
             Ok(())

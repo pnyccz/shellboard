@@ -535,6 +535,29 @@ function App() {
     };
   }, [actionCtx]);
 
+  useEffect(() => {
+    if (!IS_MAC || !isTauri()) return;
+    const unlisten = getCurrentWebviewWindow().listen<[boolean, boolean]>(
+      "keyboard://control-slash",
+      ({ payload: [shiftKey, repeat] }) => {
+        // Use the ordinary dispatch path so configured shortcuts are checked
+        // before the terminal receives the control byte.
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", {
+          key: "/",
+          code: "Slash",
+          ctrlKey: true,
+          shiftKey,
+          repeat,
+          bubbles: true,
+          cancelable: true,
+        }));
+      },
+    );
+    return () => {
+      void unlisten.then((off) => off());
+    };
+  }, []);
+
   // Native application menu (built in Rust) emits `menu://action` with an item
   // id like "menu.tab.new". Strip the prefix and run the matching shared
   // handler — the same behavior the keyboard shortcuts use. (macOS items show a

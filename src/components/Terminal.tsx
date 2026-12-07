@@ -239,6 +239,12 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
         }
       }
       if (e.type !== "keydown") return true;
+      if (e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing && e.key === "/") {
+        // xterm handles the traditional Ctrl+7 alias but drops Ctrl+/.
+        e.preventDefault();
+        xterm.input("\x1f", true);
+        return false;
+      }
       const key = e.key.toLowerCase();
       const isCopy = IS_MAC
         ? e.metaKey && !e.shiftKey && !e.altKey && key === "c"

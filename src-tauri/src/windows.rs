@@ -15,6 +15,64 @@ const MAX_ID_LEN: usize = 64;
 const LAST_FOCUSED_FILE: &str = "last-focused-window";
 
 #[cfg(target_os = "macos")]
+pub fn install_control_slash_monitor<R: Runtime>(app: AppHandle<R>) {
+    use std::ptr::NonNull;
+
+    use block2::RcBlock;
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSEvent, NSEventMask, NSEventModifierFlags};
+    use tauri::{Emitter, EventTarget};
+
+    let handler = RcBlock::new(move |event: NonNull<NSEvent>| {
+        let unchanged = event.as_ptr();
+        let event = unsafe { event.as_ref() };
+        let modifiers = event.modifierFlags();
+        let chord = modifiers.intersection(
+            NSEventModifierFlags::Control
+                | NSEventModifierFlags::Command
+                | NSEventModifierFlags::Option,
+        );
+        if chord != NSEventModifierFlags::Control
+            || !event
+                .charactersIgnoringModifiers()
+                .is_some_and(|characters| characters.to_string() == "/")
+        {
+            return unchanged;
+        }
+
+        let Some(event_window) = MainThreadMarker::new().and_then(|mtm| event.window(mtm)) else {
+            return unchanged;
+        };
+        let ptr = std::ptr::from_ref(&*event_window).cast();
+        let Some((label, _)) = app.webview_windows().into_iter().find(|(_, window)| {
+            window
+                .ns_window()
+                .is_ok_and(|native_window| std::ptr::eq(native_window.cast_const(), ptr))
+        }) else {
+            return unchanged;
+        };
+        let sent = app.emit_to(
+            EventTarget::webview_window(label),
+            "keyboard://control-slash",
+            (
+                modifiers.contains(NSEventModifierFlags::Shift),
+                event.isARepeat(),
+            ),
+        );
+        if sent.is_ok() {
+            // The webview receives the chord through IPC; stop native dispatch
+            // before AppKit can try to interpret it as an editing command.
+            std::ptr::null_mut()
+        } else {
+            unchanged
+        }
+    });
+
+    // AppKit retains the monitor and its block for the application's lifetime.
+    unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown, &handler) };
+}
+
+#[cfg(target_os = "macos")]
 #[tauri::command]
 pub async fn set_compact_title_bar<R: Runtime>(
     window: tauri::WebviewWindow<R>,
