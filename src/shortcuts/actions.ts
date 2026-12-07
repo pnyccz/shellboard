@@ -22,8 +22,8 @@ import { IS_SCRATCH } from "../utils/windowContext";
 import { bindingToAccelerator, formatBinding } from "./binding";
 import { resolveBindings, SHORTCUT_ACTIONS } from "./registry";
 
-// Last shortcuts payload sent to the native menu — skip redundant rebuilds.
-let lastPushedShortcuts = "";
+// Last payload sent to the native menu — skip redundant rebuilds.
+let lastPushedMenu = "";
 
 /** Push the user's current shortcut combos to the native menu so each item shows
  *  its key combo (right-aligned native accelerator on macOS, plain text on
@@ -31,7 +31,8 @@ let lastPushedShortcuts = "";
  *  rebindings, so the menu stays in sync after the user remaps a shortcut in
  *  Settings. Call on startup and on every keybindings change. No-op off Tauri. */
 export function pushMenuShortcuts(): void {
-  const resolved = resolveBindings(useAppStore.getState().settings.keybindings);
+  const { keybindings, distractionFreeMode } = useAppStore.getState().settings;
+  const resolved = resolveBindings(keybindings);
   const shortcuts: Record<string, { accel: string; text: string }> = {};
   for (const action of SHORTCUT_ACTIONS) {
     // The recent-terminal switcher (Ctrl+Tab) has no menu item.
@@ -44,12 +45,23 @@ export function pushMenuShortcuts(): void {
       };
     }
   }
-  const json = JSON.stringify(shortcuts);
-  if (json === lastPushedShortcuts) return;
-  lastPushedShortcuts = json;
-  void invoke("set_menu_shortcuts", { shortcuts }).catch(() => {
+  const payload = { shortcuts, distractionFreeMode };
+  const json = JSON.stringify(payload);
+  if (json === lastPushedMenu) return;
+  lastPushedMenu = json;
+  void invoke("set_menu_shortcuts", payload).catch(() => {
     /* off-Tauri or menu unavailable — ignore */
   });
+}
+
+export async function toggleDistractionFree(): Promise<void> {
+  const { settings, updateSettings, showError } = useAppStore.getState();
+  try {
+    await updateSettings({ distractionFreeMode: !settings.distractionFreeMode });
+  } catch (error) {
+    console.error("Could not save distraction-free mode:", error);
+    showError("Could not save distraction-free mode.");
+  }
 }
 
 /** Quit the whole app: every window flushes its session state, then the
@@ -229,6 +241,7 @@ export function createActionHandlers(
     },
     "settings.open": () => ctx.openSettings(),
     "palette.open": () => ctx.openPalette(),
+    "distractionFree.toggle": () => void toggleDistractionFree(),
     "app.about": () => ctx.openAbout(),
     "help.shortcuts": () => ctx.openShortcuts(),
     // Bridge to TopBar's chrome light/dark toggle without lifting its localStorage

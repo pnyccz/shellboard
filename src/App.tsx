@@ -188,8 +188,12 @@ function App() {
   const initRan = useRef(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [distractionFree, setDistractionFree] = useState(false);
-  const changingTitleBar = useRef(false);
+  const requestedMode = useAppStore((s) => s.settings.distractionFreeMode);
+  const nativeTitleBar = IS_MAC && isTauri();
+  const [appliedMode, setAppliedMode] = useState(false);
+  const nativeMode = useRef(false);
+  const titleBarUpdate = useRef(Promise.resolve());
+  const distractionFree = nativeTitleBar ? appliedMode : requestedMode;
   const [addProjectOpen, setAddProjectOpen] = useState(false);
   // When the add-project flow is launched from a group's context menu we
   // pre-select that group in the form. null means "No group" / fall-back.
@@ -583,12 +587,33 @@ function App() {
     };
   }, [actionCtx]);
 
-  // Keep the native menu's shortcut combos in sync with the user's bindings:
-  // push on mount and whenever keybindings change (the selected reference only
-  // changes then). The push is deduped so re-renders don't rebuild the menu.
+  // Keep the native menu's labels and shortcuts in sync with Settings.
   useEffect(() => {
     pushMenuShortcuts();
-  }, [keybindings]);
+  }, [keybindings, requestedMode]);
+
+  useEffect(() => {
+    if (!nativeTitleBar) return;
+    let cancelled = false;
+    titleBarUpdate.current = titleBarUpdate.current.then(async () => {
+      if (cancelled) return;
+      try {
+        if (nativeMode.current !== requestedMode) {
+          await invoke("set_compact_title_bar", { enabled: requestedMode });
+          nativeMode.current = requestedMode;
+        }
+        if (!cancelled) setAppliedMode(requestedMode);
+      } catch (error) {
+        if (cancelled) return;
+        setAppliedMode(nativeMode.current);
+        console.error("Could not change the window title bar:", error);
+        useAppStore.getState().showError("Could not switch distraction-free mode.");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [nativeTitleBar, requestedMode]);
 
   // GTK's menu bar grabs F10 before the webview sees it. Rust starts with it
   // off; this restores the user's choice and follows settings changes.
@@ -605,28 +630,12 @@ function App() {
   const pendingCloseCount = pendingCloseTab?.mosaic
     ? collectLeaves(pendingCloseTab.mosaic).length
     : 0;
-  const nativeTitleBar = IS_MAC && isTauri();
   const tabBar = (
     <TabBar
       onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
       draggableTitleBar={distractionFree && nativeTitleBar}
     />
   );
-
-  async function toggleDistractionFree() {
-    if (changingTitleBar.current) return;
-    const enabled = !distractionFree;
-    changingTitleBar.current = true;
-    try {
-      if (nativeTitleBar) await invoke("set_compact_title_bar", { enabled });
-      setDistractionFree(enabled);
-    } catch (error) {
-      console.error("Could not change the window title bar:", error);
-      useAppStore.getState().showError("Could not switch distraction-free mode.");
-    } finally {
-      changingTitleBar.current = false;
-    }
-  }
 
   return (
     <div className={distractionFree ? "app app--distraction-free" : "app"}>
@@ -677,8 +686,6 @@ function App() {
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
-        distractionFree={distractionFree}
-        onToggleDistractionFree={toggleDistractionFree}
         onOpenSettings={() => {
           setPaletteOpen(false);
           setSettingsOpen(true);

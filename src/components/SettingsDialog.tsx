@@ -340,6 +340,7 @@ function SectionPane({ id }: { id: SectionId }) {
       return (
         <SectionHeader title="macOS">
           <MacOptionAsAltField />
+          <DistractionFreeModeField />
         </SectionHeader>
       );
     case "about":
@@ -1037,6 +1038,23 @@ function SettingsBackgroundBlurField({ section }: { section?: string } = {}) {
   );
 }
 
+function DistractionFreeModeField({ section }: { section?: string } = {}) {
+  const enabled = useAppStore((s) => s.settings.distractionFreeMode);
+  return (
+    <FieldRow
+      label="Distraction-free mode"
+      hint="Moves tabs into the title bar and hides the app header, panel headers, and status bar."
+      section={section}
+    >
+      <Toggle2
+        ariaLabel="Distraction-free mode"
+        on={enabled}
+        onChange={(value) => set("distractionFreeMode", value)}
+      />
+    </FieldRow>
+  );
+}
+
 function MacOptionAsAltField({ section }: { section?: string } = {}) {
   const mode = useAppStore((s) => s.settings.macosOptionAsAlt);
   return (
@@ -1253,6 +1271,14 @@ const SEARCH_INDEX: ReadonlyArray<SearchEntry> = [
           label: "Option as Alt",
           keywords: "macos_option_as_alt meta dead keys unicode",
           render: (s: string) => <MacOptionAsAltField section={s} />,
+        },
+        {
+          id: "distraction-free-mode",
+          section: "macos" as const,
+          sectionLabel: "macOS",
+          label: "Distraction-free mode",
+          keywords: "distraction free compact title bar",
+          render: (s: string) => <DistractionFreeModeField section={s} />,
         },
       ]
     : []),

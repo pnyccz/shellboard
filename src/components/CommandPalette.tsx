@@ -9,7 +9,7 @@ import { getTerminal } from "../utils/terminalRegistry";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { Search } from "./icons";
 import { IS_SCRATCH } from "../utils/windowContext";
-import { openScratchFromFocused } from "../shortcuts/actions";
+import { openScratchFromFocused, toggleDistractionFree } from "../shortcuts/actions";
 import { useBindingLabel } from "../shortcuts/useBindingLabel";
 import "./CommandPalette.css";
 
@@ -18,8 +18,6 @@ const RECENT_MAX = 5;
 type CommandPaletteProps = {
   open: boolean;
   onClose: () => void;
-  distractionFree: boolean;
-  onToggleDistractionFree: () => Promise<void>;
   onOpenSettings: () => void;
   onAddProject: () => void;
   onOpenAbout: () => void;
@@ -30,8 +28,6 @@ type CommandPaletteProps = {
 export function CommandPalette({
   open,
   onClose,
-  distractionFree,
-  onToggleDistractionFree,
   onOpenSettings,
   onAddProject,
   onOpenAbout,
@@ -44,6 +40,7 @@ export function CommandPalette({
   const activeProjectId = useAppStore((s) => s.activeProjectId);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const currentTheme = useAppStore((s) => s.settings.terminalTheme);
+  const distractionFree = useAppStore((s) => s.settings.distractionFreeMode);
   const autoCwd = useAppStore((s) => s.settings.autoCwdTracking);
   const sidebarVisible = useAppStore((s) => s.sidebarVisible);
   const activeProject = projects.find((p) => p.id === activeProjectId);
@@ -464,7 +461,7 @@ export function CommandPalette({
                 value="toggle distraction-free mode"
                 keywords={["distraction free"]}
                 onSelect={run(async () => {
-                  await onToggleDistractionFree();
+                  await toggleDistractionFree();
                   if (activeLeafId) {
                     requestAnimationFrame(() => getTerminal(activeLeafId)?.focus());
                   }

@@ -200,6 +200,7 @@ fn shortcut_item<R: Runtime>(
 fn build_menu<R: Runtime>(
     h: &AppHandle<R>,
     shortcuts: &HashMap<String, ShortcutInfo>,
+    distraction_free_mode: bool,
 ) -> tauri::Result<Menu<R>> {
     let quit = {
         let b = MenuItemBuilder::with_id("menu.app.quit", "Quit Shellboard");
@@ -212,6 +213,14 @@ fn build_menu<R: Runtime>(
     let view = SubmenuBuilder::new(h, "View")
         .item(&shortcut_item(h, "menu.sidebar.toggle", "Toggle Sidebar", shortcuts)?)
         .item(&shortcut_item(h, "menu.palette.open", "Command Palette…", shortcuts)?)
+        .text(
+            "menu.distractionFree.toggle",
+            if distraction_free_mode {
+                "Exit Distraction-Free Mode"
+            } else {
+                "Enter Distraction-Free Mode"
+            },
+        )
         .separator()
         .item(&shortcut_item(h, "menu.zoom.in", "Zoom In", shortcuts)?)
         .item(&shortcut_item(h, "menu.zoom.out", "Zoom Out", shortcuts)?)
@@ -360,18 +369,17 @@ fn build_menu<R: Runtime>(
     }
 }
 
-// Rebuild the menu with the user's current shortcut combos and apply it. The
-// frontend calls this on startup and whenever keybindings change, passing
-// { menuItemId: { accel, text } }. Menu mutation touches AppKit, which aborts the
-// process off the main thread on macOS — so build + apply on the main thread.
+// Rebuild the menu when shortcut bindings or the distraction-free label change.
+// Menu mutation touches AppKit, so build and apply it on the main thread.
 #[tauri::command]
 fn set_menu_shortcuts(
     app: AppHandle,
     shortcuts: HashMap<String, ShortcutInfo>,
+    distraction_free_mode: bool,
 ) -> Result<(), String> {
     let app_main = app.clone();
     app.run_on_main_thread(move || {
-        if let Ok(menu) = build_menu(&app_main, &shortcuts) {
+        if let Ok(menu) = build_menu(&app_main, &shortcuts, distraction_free_mode) {
             let _ = app_main.set_menu(menu);
         }
     })
@@ -510,7 +518,7 @@ pub fn run() {
             restore_scratch_windows(app.handle());
             Ok(())
         })
-        .menu(|handle| build_menu(handle, &HashMap::new()))
+        .menu(|handle| build_menu(handle, &HashMap::new(), false))
         .on_menu_event(|app, event| {
             // Route to the focused window so a menu action applies to the window
             // the user is looking at (main or a scratch window).

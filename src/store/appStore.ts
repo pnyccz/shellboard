@@ -151,6 +151,7 @@ export type Settings = {
   uiFontSize: number;
   terminalTheme: string;
   blurSettingsBackground: boolean;
+  distractionFreeMode: boolean;
   macosOptionAsAlt: MacOptionAsAlt;
   autoCwdTracking: boolean;
   scrollback: number;
@@ -205,6 +206,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiFontSize: 12,
   terminalTheme: DEFAULT_THEME_ID,
   blurSettingsBackground: true,
+  distractionFreeMode: false,
   macosOptionAsAlt: "both",
   autoCwdTracking: false,
   scrollback: 5000,
@@ -551,6 +553,9 @@ function clampSettings(s: Partial<Settings>): Settings {
       typeof s.blurSettingsBackground === "boolean"
         ? s.blurSettingsBackground
         : DEFAULT_SETTINGS.blurSettingsBackground,
+    distractionFreeMode: typeof s.distractionFreeMode === "boolean"
+      ? s.distractionFreeMode
+      : DEFAULT_SETTINGS.distractionFreeMode,
     macosOptionAsAlt: isMacOptionAsAlt(s.macosOptionAsAlt)
       ? s.macosOptionAsAlt
       : DEFAULT_SETTINGS.macosOptionAsAlt,
