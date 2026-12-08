@@ -359,6 +359,16 @@
 }
 
 /* Stepper */
+.sb-line-height-slider {
+  width: clamp(70px, 13vw, 128px);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sb-line-height-value {
+  width: 70px;
+}
+
 .sb-stepper {
   padding-right: 6px;
 }

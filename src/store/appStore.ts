@@ -148,6 +148,7 @@ const CLIPBOARD_ACCESS_MODES: readonly ClipboardAccessMode[] = [
 export type Settings = {
   terminalFontFamily: string;
   terminalFontSize: number;
+  terminalLineHeightPercent: number;
   uiFontSize: number;
   terminalTheme: string;
   blurSettingsBackground: boolean;
@@ -205,6 +206,7 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalFontFamily:
     'Menlo, Monaco, "Cascadia Code", "Fira Code", Consolas, "Liberation Mono", monospace',
   terminalFontSize: 13,
+  terminalLineHeightPercent: 100,
   uiFontSize: 12,
   terminalTheme: DEFAULT_THEME_ID,
   blurSettingsBackground: true,
@@ -239,6 +241,7 @@ export function compareProjectNames(a: Project, b: Project): number {
 
 export const SETTINGS_LIMITS = {
   terminalFontSize: { min: 8, max: 32 },
+  terminalLineHeightPercent: { min: 100, max: 150, step: 1 },
   uiFontSize: { min: 10, max: 20 },
   scrollback: { min: 500, max: 100000 },
 } as const;
@@ -530,6 +533,7 @@ function clampNumber(
 }
 
 function clampSettings(s: Partial<Settings>): Settings {
+  const lineHeight = SETTINGS_LIMITS.terminalLineHeightPercent;
   const ff =
     typeof s.terminalFontFamily === "string" && s.terminalFontFamily.trim()
       ? s.terminalFontFamily
@@ -546,6 +550,12 @@ function clampSettings(s: Partial<Settings>): Settings {
       SETTINGS_LIMITS.terminalFontSize.max,
       DEFAULT_SETTINGS.terminalFontSize,
     ),
+    terminalLineHeightPercent: Math.round(clampNumber(
+      s.terminalLineHeightPercent,
+      lineHeight.min,
+      lineHeight.max,
+      DEFAULT_SETTINGS.terminalLineHeightPercent,
+    ) / lineHeight.step) * lineHeight.step,
     uiFontSize: clampNumber(
       s.uiFontSize,
       SETTINGS_LIMITS.uiFontSize.min,

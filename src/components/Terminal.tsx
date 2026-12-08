@@ -54,6 +54,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
   const fontSize = useAppStore((s) =>
     effectiveFontSize(s.settings.terminalFontSize, s.zoomOffset),
   );
+  const lineHeight = useAppStore((s) => s.settings.terminalLineHeightPercent / 100);
   const themeId = useAppStore((s) => s.settings.terminalTheme);
   const scrollback = useAppStore((s) => s.settings.scrollback);
   const searchingTerminalId = useAppStore((s) => s.searchingTerminalId);
@@ -74,6 +75,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
         initialSettings.terminalFontSize,
         useAppStore.getState().zoomOffset,
       ),
+      lineHeight: initialSettings.terminalLineHeightPercent / 100,
       theme: findTheme(initialSettings.terminalTheme).theme,
       scrollback: initialSettings.scrollback,
       macOptionIsMeta: IS_MAC && initialSettings.macosOptionAsAlt === "both",
@@ -537,11 +539,12 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
     if (!xterm) return;
     if (
       xterm.options.fontFamily === fontFamily &&
-      xterm.options.fontSize === fontSize
+      xterm.options.fontSize === fontSize &&
+      xterm.options.lineHeight === lineHeight
     ) {
       return;
     }
-    xterm.options = { fontFamily, fontSize };
+    xterm.options = { fontFamily, fontSize, lineHeight };
     try {
       xterm.clearTextureAtlas();
     } catch {
@@ -556,7 +559,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [fontFamily, fontSize]);
+  }, [fontFamily, fontSize, lineHeight]);
 
   // Apply theme changes live.
   useEffect(() => {

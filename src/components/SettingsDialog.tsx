@@ -298,6 +298,7 @@ function SectionPane({ id }: { id: SectionId }) {
         >
           <TerminalFontField />
           <TerminalFontSizeField />
+          <TerminalLineHeightField />
           <ScrollbackField />
           <PersistScrollbackField />
           <ShowPanelHeaderField />
@@ -780,6 +781,76 @@ function TerminalFontSizeField({ section }: { section?: string } = {}) {
         width={92}
         onChange={(n) => set("terminalFontSize", n)}
       />
+    </FieldRow>
+  );
+}
+
+function TerminalLineHeightField({ section }: { section?: string } = {}) {
+  const value = useAppStore((s) => s.settings.terminalLineHeightPercent);
+  const { min, max, step } = SETTINGS_LIMITS.terminalLineHeightPercent;
+  const sliderRef = useRef<HTMLInputElement>(null);
+  const [sliderDraft, setSliderDraft] = useState<number | null>(null);
+  const [typedDraft, setTypedDraft] = useState<string | null>(null);
+  const displayedValue = sliderDraft ?? value;
+
+  useEffect(() => {
+    const slider = sliderRef.current;
+    if (!slider) return;
+    // The native change event fires on release or for a keyboard step,
+    // while input fires throughout the drag.
+    const commitSlider = () => {
+      setSliderDraft(null);
+      set("terminalLineHeightPercent", slider.valueAsNumber);
+    };
+    slider.addEventListener("change", commitSlider);
+    return () => slider.removeEventListener("change", commitSlider);
+  }, []);
+
+  return (
+    <FieldRow
+      label="Line height"
+      hint="Vertical spacing between terminal rows."
+      section={section}
+    >
+      <input
+        ref={sliderRef}
+        className="sb-line-height-slider"
+        type="range"
+        aria-label="Line height"
+        aria-valuetext={`${displayedValue}%`}
+        min={min}
+        max={max}
+        step={step}
+        value={displayedValue}
+        onInput={(event) => setSliderDraft(event.currentTarget.valueAsNumber)}
+        onPointerCancel={() => setSliderDraft(null)}
+      />
+      <div className="sb-surface sb-stepper sb-line-height-value">
+        <input
+          className="sb-stepper__input"
+          type="number"
+          aria-label="Line height percentage"
+          min={min}
+          max={max}
+          step={step}
+          value={typedDraft ?? displayedValue}
+          onChange={(event) => setTypedDraft(event.currentTarget.value)}
+          onBlur={(event) => {
+            const percent = event.currentTarget.valueAsNumber;
+            setTypedDraft(null);
+            if (typedDraft !== null && Number.isFinite(percent)) {
+              set("terminalLineHeightPercent", percent);
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+        />
+        <span className="sb-stepper__suffix" aria-hidden="true">%</span>
+      </div>
     </FieldRow>
   );
 }
@@ -1397,6 +1468,14 @@ const SEARCH_INDEX: ReadonlyArray<SearchEntry> = [
     label: "Font size",
     keywords: "terminal font size px",
     render: (s) => <TerminalFontSizeField section={s} />,
+  },
+  {
+    id: "term-line-height",
+    section: "terminal",
+    sectionLabel: "Terminal",
+    label: "Line height",
+    keywords: "terminal font spacing rows",
+    render: (s) => <TerminalLineHeightField section={s} />,
   },
   {
     id: "scrollback",
