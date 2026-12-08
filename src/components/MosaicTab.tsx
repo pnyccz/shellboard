@@ -24,6 +24,7 @@ type CtxState = { x: number; y: number; leafId: string };
 
 export function MosaicTab({ tabId, isActiveTab }: MosaicTabProps) {
   const tab = useAppStore((s) => s.tabs.find((t) => t.id === tabId));
+  const showSplitDividers = useAppStore((s) => IS_MAC && s.settings.macosShowSplitDividers);
   const updateMosaic = useAppStore((s) => s.updateMosaic);
   const focusPanel = useAppStore((s) => s.focusPanel);
   const splitPanel = useAppStore((s) => s.splitPanel);
@@ -137,7 +138,7 @@ export function MosaicTab({ tabId, isActiveTab }: MosaicTabProps) {
   return (
     <>
       <Mosaic<string>
-        className="mosaic-dark"
+        className={showSplitDividers ? "mosaic-dark mosaic--show-split-dividers" : "mosaic-dark"}
         value={tab.mosaic}
         onChange={onChange}
         renderTile={renderTile}

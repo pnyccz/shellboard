@@ -153,6 +153,7 @@ export type Settings = {
   blurSettingsBackground: boolean;
   distractionFreeMode: boolean;
   macosOverlaySidebar: boolean;
+  macosShowSplitDividers: boolean;
   macosOptionAsAlt: MacOptionAsAlt;
   autoCwdTracking: boolean;
   scrollback: number;
@@ -209,6 +210,7 @@ export const DEFAULT_SETTINGS: Settings = {
   blurSettingsBackground: true,
   distractionFreeMode: false,
   macosOverlaySidebar: true,
+  macosShowSplitDividers: false,
   macosOptionAsAlt: "both",
   autoCwdTracking: false,
   scrollback: 5000,
@@ -561,6 +563,9 @@ function clampSettings(s: Partial<Settings>): Settings {
     macosOverlaySidebar: typeof s.macosOverlaySidebar === "boolean"
       ? s.macosOverlaySidebar
       : DEFAULT_SETTINGS.macosOverlaySidebar,
+    macosShowSplitDividers: typeof s.macosShowSplitDividers === "boolean"
+      ? s.macosShowSplitDividers
+      : DEFAULT_SETTINGS.macosShowSplitDividers,
     macosOptionAsAlt: isMacOptionAsAlt(s.macosOptionAsAlt)
       ? s.macosOptionAsAlt
       : DEFAULT_SETTINGS.macosOptionAsAlt,

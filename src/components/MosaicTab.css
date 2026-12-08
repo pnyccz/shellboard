@@ -45,6 +45,23 @@
   background: transparent;
 }
 
+.mosaic--show-split-dividers .mosaic-split-line {
+  background: color-mix(in srgb, var(--theme-fg, var(--fg-2)) 45%, var(--theme-bg, var(--bg-0)));
+  pointer-events: none;
+}
+
+.mosaic--show-split-dividers .mosaic-split.-row .mosaic-split-line {
+  left: calc(50% - 0.5px);
+  right: auto;
+  width: 1px;
+}
+
+.mosaic--show-split-dividers .mosaic-split.-column .mosaic-split-line {
+  top: calc(50% - 0.5px);
+  bottom: auto;
+  height: 1px;
+}
+
 .mosaic-dark .drop-target-container .drop-target {
   background: var(--accent-soft);
   border: 1px solid var(--accent-ring);

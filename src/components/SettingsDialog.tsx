@@ -342,6 +342,7 @@ function SectionPane({ id }: { id: SectionId }) {
           <MacOptionAsAltField />
           <DistractionFreeModeField />
           <OverlaySidebarField />
+          <SplitDividersField />
         </SectionHeader>
       );
     case "about":
@@ -1073,6 +1074,23 @@ function OverlaySidebarField({ section }: { section?: string } = {}) {
   );
 }
 
+function SplitDividersField({ section }: { section?: string } = {}) {
+  const enabled = useAppStore((s) => s.settings.macosShowSplitDividers);
+  return (
+    <FieldRow
+      label="Show split dividers"
+      hint="Draw a thin line between terminal panes in both standard and distraction-free mode."
+      section={section}
+    >
+      <Toggle2
+        ariaLabel="Show split dividers"
+        on={enabled}
+        onChange={(value) => set("macosShowSplitDividers", value)}
+      />
+    </FieldRow>
+  );
+}
+
 function MacOptionAsAltField({ section }: { section?: string } = {}) {
   const mode = useAppStore((s) => s.settings.macosOptionAsAlt);
   return (
@@ -1305,6 +1323,14 @@ const SEARCH_INDEX: ReadonlyArray<SearchEntry> = [
           label: "Overlay sidebar",
           keywords: "distraction free dock column terminal resize cmd+b command+b",
           render: (s: string) => <OverlaySidebarField section={s} />,
+        },
+        {
+          id: "split-dividers",
+          section: "macos" as const,
+          sectionLabel: "macOS",
+          label: "Show split dividers",
+          keywords: "pane separator border split resize",
+          render: (s: string) => <SplitDividersField section={s} />,
         },
       ]
     : []),
