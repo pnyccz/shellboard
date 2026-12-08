@@ -549,7 +549,7 @@ function App() {
           const handler = handlers[action.id];
           if (handler) {
             consume();
-            handler();
+            if (action.id !== "broadcast.toggle" || !e.repeat) handler();
           }
           return;
         }

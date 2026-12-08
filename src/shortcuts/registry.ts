@@ -183,6 +183,16 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
 
   // ── Terminal ──
   {
+    id: "broadcast.toggle",
+    category: "Terminal",
+    label: "Toggle broadcast input",
+    defaultBinding: ctrlOnLinux(primary({ shift: true, key: "b" }), {
+      shift: true,
+      alt: true,
+      key: "b",
+    }),
+  },
+  {
     id: "search.terminal",
     category: "Terminal",
     label: "Find in terminal",

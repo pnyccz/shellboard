@@ -322,6 +322,7 @@ export function CommandPalette({
                   >
                     {activeTab?.broadcastInput ? "Disable" : "Enable"}{" "}
                     broadcast input
+                    <span className="palette__hint">{bindingLabel("broadcast.toggle")}</span>
                   </Command.Item>
                   <Command.Item
                     value="close tab"
