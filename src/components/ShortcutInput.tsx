@@ -26,6 +26,7 @@ export function ShortcutInput({
   onClear,
 }: ShortcutInputProps) {
   const [capturing, setCapturing] = useState(false);
+  const keys = value && formatBinding(value);
 
   // We can't rely on the button having keyboard focus: WKWebView (Tauri on
   // macOS) doesn't focus <button>s on click. So while recording we listen on
@@ -80,13 +81,13 @@ export function ShortcutInput({
         }
         onClick={() => setCapturing(true)}
         aria-label={`Record ${label}`}
-        title={conflict ? "This combo is used by another action" : undefined}
+        title={conflict ? `${keys} is used by another action` : keys}
       >
         {capturing ? (
           <span className="sb-shortcut__hint">Press keys…</span>
         ) : (
           value
-            ? <kbd className="sb-shortcut__keys">{formatBinding(value)}</kbd>
+            ? <kbd className="sb-shortcut__keys">{keys}</kbd>
             : <span className="sb-shortcut__hint">{placeholder}</span>
         )}
       </button>

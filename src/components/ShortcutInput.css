@@ -1,19 +1,27 @@
+.shortcuts-edit {
+  container-type: inline-size;
+}
+
 .shortcuts-edit .field-row__control {
-  max-width: 62%;
-  min-width: 0;
-  justify-content: flex-end;
+  width: min(282px, 100%);
 }
 
 .shortcuts-edit__bindings {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 22px;
   align-items: center;
-  justify-content: flex-end;
+  width: 100%;
   gap: 6px;
 }
 
+.shortcuts-edit__bindings > .sb-shortcut__reset {
+  grid-column: 3;
+  grid-row: 1;
+}
+
 .sb-shortcut {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px;
   align-items: center;
   gap: 6px;
 }
@@ -22,7 +30,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 96px;
+  min-width: 0;
   height: 28px;
   padding: 0 10px;
   border-radius: 7px;
@@ -44,6 +52,13 @@
 
 .sb-shortcut__field.is-conflict {
   border-color: #e57373;
+}
+
+.sb-shortcut__keys,
+.sb-shortcut__hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sb-shortcut__keys {
@@ -81,4 +96,26 @@
 .sb-shortcut__reset:hover {
   opacity: 1;
   background: rgba(255, 255, 255, 0.08);
+}
+
+@container (max-width: 420px) {
+  .shortcuts-edit .field-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+@container (max-width: 270px) {
+  .shortcuts-edit__bindings {
+    grid-template-columns: minmax(0, 1fr) 22px;
+  }
+
+  .shortcuts-edit__bindings > .sb-shortcut {
+    grid-column: 1;
+  }
+
+  .shortcuts-edit__bindings > .sb-shortcut__reset {
+    grid-column: 2;
+  }
 }
