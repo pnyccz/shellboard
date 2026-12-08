@@ -645,7 +645,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
 
   return (
     <div className="terminal-wrapper">
-      <div ref={containerRef} className="terminal-container" />
+      <div ref={containerRef} className="terminal-container" data-terminal-id={terminalId} />
       {isSearching && (
         <div className="terminal-search" onMouseDown={(e) => e.stopPropagation()}>
           <input

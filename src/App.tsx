@@ -55,6 +55,8 @@ import {
   scratchProject,
 } from "./utils/windowContext";
 import { installLifecycleListeners, isAppQuitting } from "./utils/appLifecycle";
+import { fileDropTarget, formatDroppedPaths } from "./utils/fileDrop";
+import { getTerminal } from "./utils/terminalRegistry";
 import "./App.css";
 
 const IS_MAC =
@@ -226,6 +228,28 @@ function App() {
     pendingQuit ||
     pendingWindowClose !== null ||
     pendingClipboardWrite !== null;
+
+  useEffect(() => {
+    if (!IS_MAC || !isTauri()) return;
+    const unlisten = getCurrentWebviewWindow().onDragDropEvent(({ payload }) => {
+      if (payload.type !== "drop" || modalOpenRef.current) return;
+      const target = fileDropTarget(payload.position)?.closest<HTMLElement>(
+        ".terminal-host__slot--active [data-terminal-id]",
+      );
+      const terminalId = target?.dataset.terminalId;
+      if (!terminalId) return;
+      const terminal = getTerminal(terminalId);
+      if (!terminal) return;
+      const text = formatDroppedPaths(payload.paths);
+      if (!text) return;
+      useAppStore.getState().focusPanel(terminalId);
+      terminal.focus();
+      terminal.paste(text);
+    }).catch((error) => console.error("Could not listen for terminal file drops:", error));
+    return () => {
+      void unlisten.then((off) => off?.());
+    };
+  }, []);
 
   // Modal-open callbacks shared by the keyboard dispatcher and the native-menu
   // listener. useState setters are referentially stable, so an empty-deps memo

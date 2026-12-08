@@ -7,6 +7,7 @@ import {
 } from "../store/appStore";
 import { ProjectList } from "./ProjectList";
 import { randomProjectColor } from "./ColorPicker";
+import { fileDropTarget } from "../utils/fileDrop";
 import { Cog, Logo, Plus, Search, SidebarIcon } from "./icons";
 import "./Sidebar.css";
 
@@ -47,12 +48,7 @@ export function Sidebar({ onOpenSettings, onAddProject }: SidebarProps) {
       async (e) => {
         const aside = asideRef.current;
         if (!aside) return;
-        const inside = (pos: { x: number; y: number }) => {
-          const r = aside.getBoundingClientRect();
-          const x = pos.x / window.devicePixelRatio;
-          const y = pos.y / window.devicePixelRatio;
-          return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-        };
+        const inside = (pos: { x: number; y: number }) => aside.contains(fileDropTarget(pos));
         const payload = e.payload;
         if (payload.type === "over") {
           setFileHover(inside(payload.position));
