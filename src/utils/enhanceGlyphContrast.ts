@@ -1,42 +1,64 @@
 const plainText = /^[\p{L}\p{M}\p{N}\p{P} ]+$/u;
+const glyphMasks = new WeakMap<CanvasRenderingContext2D, CanvasRenderingContext2D>();
 
-/** Increase partial glyph coverage while preserving the original color endpoints. */
+function maskContext(source: CanvasRenderingContext2D): CanvasRenderingContext2D | undefined {
+  let mask = glyphMasks.get(source);
+  if (!mask) {
+    mask = source.canvas.ownerDocument.createElement("canvas")
+      .getContext("2d", { willReadFrequently: true }) ?? undefined;
+    if (!mask) return;
+    glyphMasks.set(source, mask);
+  }
+  if (mask.canvas.width !== source.canvas.width) mask.canvas.width = source.canvas.width;
+  if (mask.canvas.height !== source.canvas.height) mask.canvas.height = source.canvas.height;
+  return mask;
+}
+
+/**
+ * Rasterize ordinary text in one neutral color before applying its palette.
+ * WebKit rasterizes dark and light text differently on opaque backgrounds.
+ * Sharing a color-independent shape keeps a block cursor from shifting it.
+ * Return false to let xterm handle decorated, multicolor, or custom glyphs.
+ */
 export function enhanceGlyphContrast(
   image: ImageData,
+  source: CanvasRenderingContext2D,
   text: string,
+  x: number,
+  y: number,
   backgroundRgba: number,
   foregroundRgba: number,
-): void {
-  if (!plainText.test(text) || (foregroundRgba & 255) !== 255) return;
-  const transparent = (backgroundRgba & 255) === 0;
-  if (!transparent && (backgroundRgba & 255) !== 255) return;
-
-  const background = [backgroundRgba >>> 24, (backgroundRgba >>> 16) & 255, (backgroundRgba >>> 8) & 255];
-  const delta = [foregroundRgba >>> 24, (foregroundRgba >>> 16) & 255, (foregroundRgba >>> 8) & 255]
-    .map((channel, index) => channel - background[index]);
-  const distance = delta.reduce((sum, channel) => sum + channel ** 2, 0);
-  if (distance === 0) return;
-
+): boolean {
+  const backgroundAlpha = backgroundRgba & 255;
+  if (!plainText.test(text) || (backgroundAlpha !== 0 && backgroundAlpha !== 255)) {
+    return false;
+  }
+  const mask = maskContext(source);
+  if (!mask) return false;
+  mask.clearRect(0, 0, image.width, image.height);
+  mask.font = source.font;
+  mask.textBaseline = source.textBaseline;
+  mask.fillStyle = "#fff";
+  mask.fillText(text, x, y);
+  const coverage = mask.getImageData(0, 0, image.width, image.height).data;
   const pixels = image.data;
+  const background = [backgroundRgba >>> 24, (backgroundRgba >>> 16) & 255, (backgroundRgba >>> 8) & 255];
+  const foreground = [foregroundRgba >>> 24, (foregroundRgba >>> 16) & 255, (foregroundRgba >>> 8) & 255];
+  const foregroundAlpha = (foregroundRgba & 255) / 255;
+
   for (let offset = 0; offset < pixels.length; offset += 4) {
-    const alpha = pixels[offset + 3];
-    if (transparent) {
-      pixels[offset + 3] = Math.min(255, alpha * 1.15);
+    const alpha = Math.min(1, coverage[offset + 3] * 1.15 / 255) * foregroundAlpha;
+    if (alpha === 0 || backgroundAlpha === 0) {
+      pixels[offset] = foreground[0];
+      pixels[offset + 1] = foreground[1];
+      pixels[offset + 2] = foreground[2];
+      pixels[offset + 3] = 255 * alpha;
       continue;
     }
-
-    // The opaque atlas raster has already mixed the text and background.
-    // Recover coverage by projecting onto that color segment.
-    const coverage = delta.reduce(
-      (sum, channel, index) => sum + channel * (pixels[offset + index] - background[index]),
-      0,
-    ) / distance;
-    if (coverage <= 0 || coverage >= 1 || delta.some((channel, index) =>
-      Math.abs(pixels[offset + index] - (background[index] + coverage * channel)) > 2
-    )) continue;
-    const extra = Math.min(1, coverage * 1.15) - coverage;
-    for (let index = 0; index < 3; index++) {
-      pixels[offset + index] += delta[index] * extra;
+    for (let channel = 0; channel < 3; channel++) {
+      pixels[offset + channel] = background[channel] + (foreground[channel] - background[channel]) * alpha;
     }
+    pixels[offset + 3] = 255;
   }
+  return true;
 }
