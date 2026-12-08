@@ -230,6 +230,39 @@ function App() {
     pendingClipboardWrite !== null;
 
   useEffect(() => {
+    if (!isTauri()) return;
+
+    let frame: number | undefined;
+    let disposed = false;
+    const unlisten = getCurrentWebviewWindow().onFocusChanged(({ payload: focused }) => {
+      if (disposed) return;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      if (!focused) return;
+
+      // An activating click can select a different pane before the next frame.
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        const { activeTabId, tabs, switcher } = useAppStore.getState();
+        if (modalOpenRef.current || switcher) return;
+
+        const activeElement = document.activeElement;
+        if (isEditable(activeElement) && !activeElement?.closest(".xterm")) return;
+
+        const leafId = tabs.find((tab) => tab.id === activeTabId)?.focusedLeafId;
+        if (leafId) getTerminal(leafId)?.focus();
+      });
+    });
+
+    void unlisten.catch((error) => console.error("Could not listen for window focus changes:", error));
+    return () => {
+      disposed = true;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      void unlisten.then((off) => off()).catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
     if (!IS_MAC || !isTauri()) return;
     const unlisten = getCurrentWebviewWindow().onDragDropEvent(({ payload }) => {
       if (payload.type !== "drop" || modalOpenRef.current) return;
