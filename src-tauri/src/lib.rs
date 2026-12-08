@@ -163,7 +163,6 @@ fn shortcut_item<R: Runtime>(
         let accel = shortcuts
             .get(id)
             .map(|s| s.accel.clone())
-            .filter(|a| !a.is_empty())
             .unwrap_or_else(|| mac_accel(id).to_string());
         if !accel.is_empty() {
             if let Ok(item) = MenuItemBuilder::with_id(id, base)
@@ -180,7 +179,6 @@ fn shortcut_item<R: Runtime>(
         let combo = shortcuts
             .get(id)
             .map(|s| s.text.clone())
-            .filter(|t| !t.is_empty())
             .unwrap_or_else(|| linux_combo(id).to_string());
         let label = if combo.is_empty() {
             base.to_string()

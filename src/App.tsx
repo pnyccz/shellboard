@@ -461,8 +461,8 @@ function App() {
       // Recent-terminal switcher (alt-tab). Open on first press, step on
       // repeats while held.
       for (const dir of ["next", "prev"] as const) {
-        const b = resolved[`switcher.${dir}`];
-        if (b && matchBinding(e, b)) {
+        const b = resolved[`switcher.${dir}`].find((binding) => matchBinding(e, binding));
+        if (b) {
           consume();
           const store = useAppStore.getState();
           if (store.switcher) store.stepSwitcher(dir);
@@ -488,8 +488,7 @@ function App() {
         if (action.id === "switcher.next" || action.id === "switcher.prev") {
           continue;
         }
-        const b = resolved[action.id];
-        if (b && matchBinding(e, b)) {
+        if (resolved[action.id].some((binding) => matchBinding(e, binding))) {
           const handler = handlers[action.id];
           if (handler) {
             consume();
@@ -504,13 +503,6 @@ function App() {
         ? e.metaKey && !e.ctrlKey
         : e.ctrlKey && !e.metaKey;
       if (!mod || e.altKey) return;
-      // Cmd/Ctrl+Shift+P — command palette alias (the registry binding is
-      // editable; on Linux it defaults to this same combo).
-      if (e.shiftKey && e.code === "KeyP") {
-        consume();
-        setPaletteOpen(true);
-        return;
-      }
       // Cmd/Ctrl+1..9 — jump to tab N within the active project.
       if (!e.shiftKey && /^Digit[1-9]$/.test(e.code)) {
         consume();

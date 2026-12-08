@@ -29,6 +29,7 @@ type TabBarProps = {
 
 export function TabBar({ onOpenGlobalSearch, draggableTitleBar }: TabBarProps = {}) {
   const bindingLabel = useBindingLabel();
+  const searchShortcut = bindingLabel("search.global");
   const tabs = useAppStore((s) => s.tabs);
   const terminals = useAppStore((s) => s.terminals);
   const activeTabId = useAppStore((s) => s.activeTabId);
@@ -203,7 +204,7 @@ export function TabBar({ onOpenGlobalSearch, draggableTitleBar }: TabBarProps = 
             type="button"
             className="tab-bar__ghost"
             aria-label="Search"
-            title={`Search (${bindingLabel("search.global")})`}
+            title={searchShortcut ? `Search (${searchShortcut})` : "Search"}
             onClick={onOpenGlobalSearch}
           >
             <Search size={13} />

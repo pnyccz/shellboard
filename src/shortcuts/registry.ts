@@ -4,7 +4,7 @@
 // UI, and the `?` cheat sheet. User overrides live in Settings.keybindings and
 // win over the defaults via resolveBindings().
 
-import { IS_LINUX, IS_MAC, type Binding } from "./binding";
+import { bindingsEqual, IS_LINUX, IS_MAC, type Binding } from "./binding";
 
 export type ShortcutCategory = "Tabs" | "Splits" | "Focus" | "Terminal" | "App";
 
@@ -258,10 +258,18 @@ export const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
   "App",
 ];
 
-export type BindingMap = Record<string, Binding>;
+export type BindingMap = Record<string, Binding[]>;
+
+const PALETTE_ALIAS = primary({ shift: true, key: "p" });
+
+export function migrateSingleBinding(id: string, binding: Binding): Binding[] {
+  return id === "palette.open" && !bindingsEqual(binding, PALETTE_ALIAS)
+    ? [binding, PALETTE_ALIAS]
+    : [binding];
+}
 
 export const DEFAULT_BINDINGS: BindingMap = Object.fromEntries(
-  SHORTCUT_ACTIONS.map((a) => [a.id, a.defaultBinding]),
+  SHORTCUT_ACTIONS.map((a) => [a.id, migrateSingleBinding(a.id, a.defaultBinding)]),
 );
 
 const ACTION_IDS = new Set(SHORTCUT_ACTIONS.map((a) => a.id));

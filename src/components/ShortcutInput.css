@@ -1,3 +1,17 @@
+.shortcuts-edit .field-row__control {
+  max-width: 62%;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.shortcuts-edit__bindings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 .sb-shortcut {
   display: inline-flex;
   align-items: center;

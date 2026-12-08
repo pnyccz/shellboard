@@ -8,21 +8,22 @@ import {
 import "./ShortcutInput.css";
 
 type ShortcutInputProps = {
-  value: Binding;
-  /** True when `value` is a user override (enables the reset affordance). */
-  overridden: boolean;
+  value?: Binding;
+  label: string;
+  placeholder: string;
   /** Another action already uses this binding. */
   conflict?: boolean;
   onChange: (next: Binding) => void;
-  onReset: () => void;
+  onClear: () => void;
 };
 
 export function ShortcutInput({
   value,
-  overridden,
+  label,
+  placeholder,
   conflict,
   onChange,
-  onReset,
+  onClear,
 }: ShortcutInputProps) {
   const [capturing, setCapturing] = useState(false);
 
@@ -41,8 +42,9 @@ export function ShortcutInput({
         setCapturing(false);
         return;
       }
-      if (e.key === "Backspace" || e.key === "Delete") {
-        onReset();
+      if ((e.key === "Backspace" || e.key === "Delete") &&
+          !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+        onClear();
         setCapturing(false);
         return;
       }
@@ -65,7 +67,7 @@ export function ShortcutInput({
       window.removeEventListener("mousedown", onDown, { capture: true });
       shortcutCapture.set(false);
     };
-  }, [capturing, onChange, onReset]);
+  }, [capturing, onChange, onClear]);
 
   return (
     <div className="sb-shortcut">
@@ -77,23 +79,26 @@ export function ShortcutInput({
           (conflict ? " is-conflict" : "")
         }
         onClick={() => setCapturing(true)}
+        aria-label={`Record ${label}`}
         title={conflict ? "This combo is used by another action" : undefined}
       >
         {capturing ? (
           <span className="sb-shortcut__hint">Press keys…</span>
         ) : (
-          <kbd className="sb-shortcut__keys">{formatBinding(value)}</kbd>
+          value
+            ? <kbd className="sb-shortcut__keys">{formatBinding(value)}</kbd>
+            : <span className="sb-shortcut__hint">{placeholder}</span>
         )}
       </button>
-      {overridden && !capturing && (
+      {value && !capturing && (
         <button
           type="button"
           className="sb-shortcut__reset"
-          onClick={onReset}
-          title="Reset to default"
-          aria-label="Reset to default"
+          onClick={onClear}
+          title="Remove shortcut"
+          aria-label={`Remove ${label}`}
         >
-          ↺
+          ×
         </button>
       )}
     </div>

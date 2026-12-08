@@ -20,7 +20,6 @@ const EXTRA_GROUPS: Array<{ heading: string; items: Array<[string, string]> }> =
     heading: "Fixed",
     items: [
       [combo(MOD, "1..9"), "Jump to tab N"],
-      [combo(MOD, SHIFT, "P"), "Command palette (alias)"],
       [`?`, "This shortcut list"],
     ],
   },
@@ -48,7 +47,7 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
   const registryGroups = SHORTCUT_CATEGORIES.map((category) => ({
     heading: category,
     items: SHORTCUT_ACTIONS.filter((a) => a.category === category).map(
-      (a) => [formatBinding(resolved[a.id]), a.label] as [string, string],
+      (a) => [resolved[a.id].map(formatBinding).join(" / ") || "Unassigned", a.label] as [string, string],
     ),
   })).filter((g) => g.items.length > 0);
 

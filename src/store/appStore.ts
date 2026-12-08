@@ -38,9 +38,9 @@ import {
 import { flushAllWrites } from "../utils/terminalRegistry";
 import { notifyCommandFinished } from "../utils/notify";
 import { DEFAULT_THEME_ID, findTheme } from "../utils/themes";
-import { isValidBinding, type Binding } from "../shortcuts/binding";
+import { bindingsEqual, isValidBinding, type Binding } from "../shortcuts/binding";
 import { isMacOptionAsAlt, type MacOptionAsAlt } from "../shortcuts/macOption";
-import { isKnownActionId } from "../shortcuts/registry";
+import { isKnownActionId, migrateSingleBinding, type BindingMap } from "../shortcuts/registry";
 import { IS_SCRATCH, WINDOW_CONTEXT } from "../utils/windowContext";
 import { runningAppsInThisWindow, type RunningApp } from "../utils/runningApps";
 
@@ -200,7 +200,7 @@ export type Settings = {
   /** User keyboard-shortcut overrides, keyed by action id (see
    * src/shortcuts/registry.ts). Only overrides are stored; any id absent here
    * falls back to its default binding. Unknown ids are dropped on load. */
-  keybindings: Record<string, Binding>;
+  keybindings: BindingMap;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -643,11 +643,19 @@ function clampSettings(s: Partial<Settings>): Settings {
 
 // Keep only well-formed overrides for known action ids. A renamed/removed
 // action or a malformed value must never break load — it's silently dropped.
-function clampKeybindings(v: unknown): Record<string, Binding> {
+function clampKeybindings(v: unknown): BindingMap {
   if (typeof v !== "object" || v === null) return {};
-  const out: Record<string, Binding> = {};
-  for (const [id, b] of Object.entries(v as Record<string, unknown>)) {
-    if (isKnownActionId(id) && isValidBinding(b)) out[id] = b;
+  const out: BindingMap = {};
+  for (const [id, raw] of Object.entries(v as Record<string, unknown>)) {
+    if (!isKnownActionId(id)) continue;
+    if (isValidBinding(raw)) {
+      out[id] = migrateSingleBinding(id, raw);
+    } else if (Array.isArray(raw)) {
+      const bindings = raw.filter(isValidBinding)
+        .filter((binding, index, list) => list.findIndex((other) => bindingsEqual(binding, other)) === index)
+        .slice(0, 2);
+      if (!raw.length || bindings.length) out[id] = bindings;
+    }
   }
   return out;
 }

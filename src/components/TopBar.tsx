@@ -204,9 +204,10 @@ export function TopBar({ onOpenPalette, onOpenRunningApps }: TopBarProps) {
         type="button"
         className="topbar__cmdk"
         onClick={onOpenPalette}
+        aria-label="Command palette"
         title="Command palette"
       >
-        <span className="topbar__cmdk-key">{bindingLabel("palette.open")}</span>
+        <span className="topbar__cmdk-key">{bindingLabel("palette.open") || "Palette"}</span>
       </button>
     </div>
   );

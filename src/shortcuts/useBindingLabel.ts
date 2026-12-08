@@ -10,7 +10,7 @@ export function useBindingLabel(): (id: string) => string {
   return useMemo(() => {
     const resolved = resolveBindings(keybindings);
     return (id) => {
-      const b = resolved[id];
+      const b = resolved[id]?.[0];
       return b ? formatBinding(b) : "";
     };
   }, [keybindings]);

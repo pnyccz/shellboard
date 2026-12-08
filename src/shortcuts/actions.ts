@@ -37,13 +37,11 @@ export function pushMenuShortcuts(): void {
   for (const action of SHORTCUT_ACTIONS) {
     // The recent-terminal switcher (Ctrl+Tab) has no menu item.
     if (action.id === "switcher.next" || action.id === "switcher.prev") continue;
-    const b = resolved[action.id];
-    if (b) {
-      shortcuts[`menu.${action.id}`] = {
-        accel: bindingToAccelerator(b),
-        text: formatBinding(b),
-      };
-    }
+    const b = resolved[action.id][0];
+    shortcuts[`menu.${action.id}`] = {
+      accel: b ? bindingToAccelerator(b) : "",
+      text: b ? formatBinding(b) : "",
+    };
   }
   const payload = { shortcuts, distractionFreeMode };
   const json = JSON.stringify(payload);

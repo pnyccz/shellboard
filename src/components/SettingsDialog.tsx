@@ -26,7 +26,6 @@ import {
   type Binding,
 } from "../shortcuts/binding";
 import {
-  DEFAULT_BINDINGS,
   resolveBindings,
   SHORTCUT_ACTIONS,
   SHORTCUT_CATEGORIES,
@@ -333,7 +332,7 @@ function SectionPane({ id }: { id: SectionId }) {
       return (
         <SectionHeader
           title="Shortcuts"
-          subtitle="Click a shortcut to record a new combo. ⌫ resets it to the default; Esc cancels."
+          subtitle="Click a shortcut to record a new combo. Delete clears it. Esc cancels recording."
         >
           <ShortcutsList />
         </SectionHeader>
@@ -1255,20 +1254,27 @@ function ShortcutsList() {
   const conflicts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const action of SHORTCUT_ACTIONS) {
-      const k = bindingKey(resolved[action.id]);
-      counts.set(k, (counts.get(k) ?? 0) + 1);
+      for (const binding of resolved[action.id]) {
+        const k = bindingKey(binding);
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
     }
     return counts;
   }, [resolved]);
 
-  function setBinding(id: string, next: Binding) {
+  function setBinding(id: string, index: number, next?: Binding) {
+    const current = resolveBindings(useAppStore.getState().settings.keybindings)[id];
+    if (next && current.some((b, i) => i !== index && bindingKey(b) === bindingKey(next))) return;
+    if (!next && !current[index]) return;
+    const bindings = [...current];
+    bindings.splice(index, 1, ...(next ? [next] : []));
     void useAppStore.getState().updateSettings({
-      keybindings: { ...keybindings, [id]: next },
+      keybindings: { ...useAppStore.getState().settings.keybindings, [id]: bindings },
     });
   }
 
   function resetBinding(id: string) {
-    const next = { ...keybindings };
+    const next = { ...useAppStore.getState().settings.keybindings };
     delete next[id];
     void useAppStore.getState().updateSettings({ keybindings: next });
   }
@@ -1282,23 +1288,39 @@ function ShortcutsList() {
           <div key={category} className="shortcuts-edit__group">
             <h3 className="shortcuts-edit__heading">{category}</h3>
             {actions.map((action) => {
-              const binding = resolved[action.id];
-              const overridden =
-                bindingKey(binding) !== bindingKey(DEFAULT_BINDINGS[action.id]);
-              const conflict = (conflicts.get(bindingKey(binding)) ?? 0) > 1;
+              const bindings = resolved[action.id];
               return (
                 <FieldRow
                   key={action.id}
                   label={action.label}
-                  hint={conflict ? "Used by another action" : undefined}
+                  hint={bindings.some((b) => (conflicts.get(bindingKey(b)) ?? 0) > 1)
+                    ? "Used by another action" : undefined}
                 >
-                  <ShortcutInput
-                    value={binding}
-                    overridden={overridden}
-                    conflict={conflict}
-                    onChange={(b) => setBinding(action.id, b)}
-                    onReset={() => resetBinding(action.id)}
-                  />
+                  <div className="shortcuts-edit__bindings">
+                    {(bindings.length ? [0, 1] : [0]).map((index) => {
+                      const binding = bindings[index];
+                      return (
+                        <ShortcutInput
+                          key={index}
+                          value={binding}
+                          label={`${index === 0 ? "primary" : "second"} shortcut for ${action.label}`}
+                          placeholder={index === 0 ? "Unassigned" : "Add shortcut"}
+                          conflict={!!binding && (conflicts.get(bindingKey(binding)) ?? 0) > 1}
+                          onChange={(b) => setBinding(action.id, index, b)}
+                          onClear={() => setBinding(action.id, index)}
+                        />
+                      );
+                    })}
+                    {keybindings[action.id] !== undefined && (
+                      <button
+                        type="button"
+                        className="sb-shortcut__reset"
+                        onClick={() => resetBinding(action.id)}
+                        title="Reset to defaults"
+                        aria-label={`Reset shortcuts for ${action.label} to defaults`}
+                      >↺</button>
+                    )}
+                  </div>
                 </FieldRow>
               );
             })}
@@ -1306,8 +1328,7 @@ function ShortcutsList() {
         );
       })}
       <p className="shortcuts-edit__note">
-        Tab numbers (<kbd className="kbd">Cmd/Ctrl+1…9</kbd>) and the command
-        palette alias (<kbd className="kbd">Cmd/Ctrl+Shift+P</kbd>) are fixed.
+        Tab numbers (<kbd className="kbd">Cmd/Ctrl+1…9</kbd>) are fixed.
         Copy/paste and link-click live in the terminal itself.
       </p>
     </div>
