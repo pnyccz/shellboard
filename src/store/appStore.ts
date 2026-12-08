@@ -14,6 +14,7 @@ import {
   type FocusDir,
 } from "../utils/mosaic";
 import { clampZoomOffset } from "../utils/fontSize";
+import { compareProjectNames } from "../utils/projectOrder";
 import {
   closeWindowStores,
   saveBuffers,
@@ -232,14 +233,6 @@ export const DEFAULT_SETTINGS: Settings = {
   f10OpensMenu: false,
   keybindings: {},
 };
-
-/** Case-insensitive, numeric-aware ("proj2" < "proj10") name order. */
-export function compareProjectNames(a: Project, b: Project): number {
-  return a.name.localeCompare(b.name, undefined, {
-    numeric: true,
-    sensitivity: "base",
-  });
-}
 
 export const SETTINGS_LIMITS = {
   terminalFontSize: { min: 8, max: 32 },

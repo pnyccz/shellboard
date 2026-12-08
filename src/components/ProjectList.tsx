@@ -18,7 +18,6 @@ import {
 } from "@dnd-kit/sortable";
 import type { CSSProperties } from "react";
 import {
-  compareProjectNames,
   useAppStore,
   type Project,
   type ProjectGroup,
@@ -31,6 +30,7 @@ import { ColorPicker } from "./ColorPicker";
 import { GroupIconDialog } from "./GroupIconDialog";
 import { SnippetsDialog } from "./SnippetsDialog";
 import { cwdLabel } from "../utils/path";
+import { orderProjectSections } from "../utils/projectOrder";
 
 type ProjectCtxState = {
   kind: "project";
@@ -131,29 +131,11 @@ export function ProjectList({ onAddProject, search = "" }: ProjectListProps) {
   const matchesSearch = (p: Project) =>
     !searchQuery || p.name.toLowerCase().includes(searchQuery);
 
-  // Quick-add (autoCwdName) projects always render at the very bottom in
-  // their own section, regardless of groupId. They're ephemeral and
-  // shouldn't mix with the user's curated layout.
-  const autoCwdProjects = projects
-    .filter((p) => p.autoCwdName)
-    .filter(matchesSearch);
-  const regularProjects = projects.filter((p) => !p.autoCwdName);
-  const ungrouped = regularProjects
-    .filter((p) => p.groupId === null)
-    .filter(matchesSearch);
-  const projectsByGroup = new Map<string, Project[]>();
-  for (const g of groups) projectsByGroup.set(g.id, []);
-  for (const p of regularProjects) {
-    if (p.groupId && projectsByGroup.has(p.groupId) && matchesSearch(p)) {
-      projectsByGroup.get(p.groupId)!.push(p);
-    }
-  }
-  // Display-only sort; the stored order stays the user's manual one.
-  // Quick-add projects are left alone — their label follows the cwd.
-  if (sortByName) {
-    ungrouped.sort(compareProjectNames);
-    for (const list of projectsByGroup.values()) list.sort(compareProjectNames);
-  }
+  const { projectsByGroup, ungrouped, autoCwdProjects } = orderProjectSections(
+    projects.filter(matchesSearch),
+    groups,
+    sortByName,
+  );
   // Hide groups with no matching projects while searching.
   const visibleGroups = searchQuery
     ? groups.filter((g) => (projectsByGroup.get(g.id)?.length ?? 0) > 0)

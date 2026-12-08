@@ -6,7 +6,7 @@
 
 import { bindingsEqual, IS_LINUX, IS_MAC, type Binding } from "./binding";
 
-export type ShortcutCategory = "Tabs" | "Splits" | "Focus" | "Terminal" | "App";
+export type ShortcutCategory = "Projects" | "Tabs" | "Splits" | "Focus" | "Terminal" | "App";
 
 export type ShortcutAction = {
   id: string;
@@ -37,6 +37,20 @@ function ctrlOnLinux(
 }
 
 export const SHORTCUT_ACTIONS: ShortcutAction[] = [
+  // ── Projects ──
+  {
+    id: "project.prev",
+    category: "Projects",
+    label: "Previous project",
+    defaultBinding: IS_MAC ? primary({ alt: true, key: "[" }) : primary({ shift: true, key: ";" }),
+  },
+  {
+    id: "project.next",
+    category: "Projects",
+    label: "Next project",
+    defaultBinding: IS_MAC ? primary({ alt: true, key: "]" }) : primary({ shift: true, key: "'" }),
+  },
+
   // ── Tabs ──
   {
     id: "tab.new",
@@ -251,6 +265,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
 ];
 
 export const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
+  "Projects",
   "Tabs",
   "Splits",
   "Focus",

@@ -17,6 +17,7 @@ import { firstLeafOf } from "../utils/mosaic";
 import { cwdLabel } from "../utils/path";
 import { getTerminal } from "../utils/terminalRegistry";
 import { nearestPromptLine } from "../utils/promptMarks";
+import { orderProjectSections } from "../utils/projectOrder";
 import { randomProjectColor } from "../components/ColorPicker";
 import { IS_SCRATCH } from "../utils/windowContext";
 import { bindingToAccelerator, formatBinding } from "./binding";
@@ -124,6 +125,31 @@ function zoom(delta: 1 | -1 | 0): void {
   store.setZoomOffset(delta === 0 ? 0 : store.zoomOffset + delta);
 }
 
+let switchingProject = false;
+
+async function switchProject(direction: -1 | 1): Promise<void> {
+  if (IS_SCRATCH || switchingProject) return;
+  const store = useAppStore.getState();
+  const { projectsByGroup, ungrouped, autoCwdProjects } = orderProjectSections(
+    store.projects,
+    store.groups,
+    store.settings.sortProjectsByName,
+  );
+  const ordered = [...projectsByGroup.values()].flat().concat(ungrouped, autoCwdProjects);
+  if (ordered.length < 2) return;
+  const current = ordered.findIndex((project) => project.id === store.activeProjectId);
+  const next = current === -1
+    ? (direction === 1 ? 0 : ordered.length - 1)
+    : (current + direction + ordered.length) % ordered.length;
+
+  switchingProject = true;
+  try {
+    await store.openProject(ordered[next].id);
+  } finally {
+    switchingProject = false;
+  }
+}
+
 export function createActionHandlers(
   ctx: ActionContext,
 ): Record<string, () => void> {
@@ -201,6 +227,8 @@ export function createActionHandlers(
 
     // ── Projects ──
     // Scratch windows have no projects or sidebar — these are no-ops there.
+    "project.prev": () => void switchProject(-1),
+    "project.next": () => void switchProject(1),
     "project.add": () => {
       if (IS_SCRATCH) return;
       ctx.openAddProject(null);
