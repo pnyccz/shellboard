@@ -149,6 +149,7 @@ export type Settings = {
   terminalFontFamily: string;
   terminalFontSize: number;
   terminalLineHeightPercent: number;
+  enhancedTextContrast: boolean;
   uiFontSize: number;
   terminalTheme: string;
   blurSettingsBackground: boolean;
@@ -207,6 +208,7 @@ export const DEFAULT_SETTINGS: Settings = {
     'Menlo, Monaco, "Cascadia Code", "Fira Code", Consolas, "Liberation Mono", monospace',
   terminalFontSize: 13,
   terminalLineHeightPercent: 100,
+  enhancedTextContrast: false,
   uiFontSize: 12,
   terminalTheme: DEFAULT_THEME_ID,
   blurSettingsBackground: true,
@@ -556,6 +558,7 @@ function clampSettings(s: Partial<Settings>): Settings {
       lineHeight.max,
       DEFAULT_SETTINGS.terminalLineHeightPercent,
     ) / lineHeight.step) * lineHeight.step,
+    enhancedTextContrast: s.enhancedTextContrast === true,
     uiFontSize: clampNumber(
       s.uiFontSize,
       SETTINGS_LIMITS.uiFontSize.min,

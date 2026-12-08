@@ -299,6 +299,7 @@ function SectionPane({ id }: { id: SectionId }) {
           <TerminalFontField />
           <TerminalFontSizeField />
           <TerminalLineHeightField />
+          {IS_MAC && <EnhancedTextContrastField />}
           <ScrollbackField />
           <PersistScrollbackField />
           <ShowPanelHeaderField />
@@ -851,6 +852,23 @@ function TerminalLineHeightField({ section }: { section?: string } = {}) {
         />
         <span className="sb-stepper__suffix" aria-hidden="true">%</span>
       </div>
+    </FieldRow>
+  );
+}
+
+function EnhancedTextContrastField({ section }: { section?: string } = {}) {
+  const enabled = useAppStore((s) => s.settings.enhancedTextContrast);
+  return (
+    <FieldRow
+      label="Enhanced text contrast"
+      hint="Strengthen smoothed glyph edges using the WebGL renderer."
+      section={section}
+    >
+      <Toggle2
+        ariaLabel="Enhanced text contrast"
+        on={enabled}
+        onChange={(value) => set("enhancedTextContrast", value)}
+      />
     </FieldRow>
   );
 }
@@ -1477,6 +1495,14 @@ const SEARCH_INDEX: ReadonlyArray<SearchEntry> = [
     keywords: "terminal font spacing rows",
     render: (s) => <TerminalLineHeightField section={s} />,
   },
+  ...(IS_MAC ? [{
+    id: "enhanced-text-contrast",
+    section: "terminal" as const,
+    sectionLabel: "Terminal",
+    label: "Enhanced text contrast",
+    keywords: "renderer webgl font glyph antialiasing sharper crisp",
+    render: (s: string) => <EnhancedTextContrastField section={s} />,
+  }] : []),
   {
     id: "scrollback",
     section: "terminal",

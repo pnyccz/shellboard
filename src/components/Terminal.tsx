@@ -6,6 +6,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { SearchAddon } from "@xterm/addon-search";
 import { SerializeAddon } from "@xterm/addon-serialize";
+import type { WebglAddon } from "@xterm/addon-webgl";
 import {
   readText as readClipboard,
   writeText as writeClipboard,
@@ -55,6 +56,7 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
     effectiveFontSize(s.settings.terminalFontSize, s.zoomOffset),
   );
   const lineHeight = useAppStore((s) => s.settings.terminalLineHeightPercent / 100);
+  const enhancedTextContrast = useAppStore((s) => IS_MAC && s.settings.enhancedTextContrast);
   const themeId = useAppStore((s) => s.settings.terminalTheme);
   const scrollback = useAppStore((s) => s.settings.scrollback);
   const searchingTerminalId = useAppStore((s) => s.searchingTerminalId);
@@ -532,6 +534,38 @@ export function Terminal({ terminalId, isActive }: TerminalProps) {
     });
     return () => cancelAnimationFrame(raf);
   }, [isActive]);
+
+  useEffect(() => {
+    const xterm = xtermRef.current;
+    if (!enhancedTextContrast || !xterm) return;
+    let disposed = false;
+    let addon: WebglAddon | undefined;
+    const refit = () => {
+      if (xtermRef.current !== xterm) return;
+      fitAndSyncRef.current?.();
+      xterm.refresh(0, Math.max(0, xterm.rows - 1));
+    };
+    const restoreDom = () => {
+      if (!addon) return;
+      addon.dispose();
+      addon = undefined;
+      refit();
+    };
+    void import("@xterm/addon-webgl").then(({ WebglAddon }) => {
+      if (disposed) return;
+      addon = new WebglAddon();
+      xterm.loadAddon(addon);
+      addon.onContextLoss(restoreDom);
+      refit();
+    }).catch((error) => {
+      restoreDom();
+      console.warn("Could not enable enhanced terminal text contrast:", error);
+    });
+    return () => {
+      disposed = true;
+      restoreDom();
+    };
+  }, [terminalId, enhancedTextContrast]);
 
   // Apply font settings live to an already-mounted xterm.
   useEffect(() => {

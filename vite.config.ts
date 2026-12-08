@@ -1,12 +1,38 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
 
+function enhancedGlyphAtlas(): Plugin {
+  return {
+    name: "shellboard-enhanced-glyph-atlas",
+    enforce: "pre",
+    transform(code, id) {
+      const path = id.split("?", 1)[0].replaceAll("\\", "/");
+      if (!path.endsWith("/@xterm/addon-webgl/lib/addon-webgl.mjs")) return;
+      // The pinned add-on has no glyph raster hook. Patch its ESM atlas after
+      // rasterization and before transparent pixels are cleared or cached.
+      const readPixels = "let g=this._tmpCtx.getImageData(0,0,this._tmpCanvas.width,this._tmpCanvas.height),b;if(this._config.allowTransparency?b=Jr(g):b=Di(g,w,we,v),b)";
+      const fontAssignment = "this._tmpCtx.font=`${ue} ${G} ${this._config.fontSize*this._config.devicePixelRatio}px ${this._config.fontFamily}`";
+      // Round to the closest device pixel. Flooring made the 1× grid several
+      // columns wider than the DOM renderer at the same font size.
+      const cellWidth = "this.dimensions.device.char.width=Math.floor(this._charSizeService.width*this._devicePixelRatio)";
+      if ([readPixels, fontAssignment, cellWidth].some((anchor) => code.split(anchor).length !== 2)) {
+        this.error("The pinned xterm WebGL atlas changed. Review the glyph contrast patch.");
+      }
+      return 'import { enhanceGlyphContrast } from "/src/utils/enhanceGlyphContrast.ts";\n' +
+        code.replace(readPixels, readPixels.replace(",b;if(", ",b;enhanceGlyphContrast(g,a,w.rgba,we.rgba);if("))
+          .replace(fontAssignment, `this._tmpCtx.font=(${fontAssignment.slice("this._tmpCtx.font=".length)}).trim()`)
+          .replace(cellWidth, cellWidth.replace("Math.floor", "Math.round"));
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [react(), enhancedGlyphAtlas()],
+  optimizeDeps: { exclude: ["@xterm/addon-webgl"] },
 
   // react-mosaic-component's transitive react-dnd-multi-backend ships its own
   // nested react-dom@18, and Vite 8 / Rolldown no longer dedupes it
